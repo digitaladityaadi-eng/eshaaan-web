@@ -29,7 +29,7 @@ export default function HomeModule() {
     <>
       {/* Bottom-center modern white & blue glass dock */}
       <div
-        className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40
+        className="fixed bottom-[104px] md:bottom-8 left-1/2 -translate-x-1/2 z-40
           bg-white/95 backdrop-blur-3xl rounded-full p-1.5
           border border-white/90 shadow-[0_20px_60px_rgba(15,23,42,0.2)]
           flex items-center gap-1.5 pointer-events-auto select-none"

@@ -91,7 +91,7 @@ export default function TowersModule() {
 
       {/* ── Foreground Left Rail (`left-[120px] w-[390px]`) ── */}
       <div
-        className="absolute left-[120px] top-6 bottom-6 w-[390px] z-40
+        className="absolute inset-x-4 top-6 bottom-[104px] md:inset-x-auto md:left-[120px] md:top-6 md:bottom-6 md:w-[390px] z-40
           bg-white/95 backdrop-blur-3xl rounded-3xl
           border border-white shadow-[0_25px_65px_rgba(15,23,42,0.22)]
           pointer-events-auto overflow-hidden text-slate-800

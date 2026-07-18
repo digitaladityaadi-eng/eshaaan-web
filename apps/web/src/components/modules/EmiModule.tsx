@@ -45,10 +45,10 @@ export default function EmiModule() {
 
   return (
     <div
-      className="fixed right-8 top-20 bottom-20 w-[450px] z-40
+      className="fixed inset-x-4 bottom-[104px] top-6 md:inset-x-auto md:right-8 md:top-20 md:bottom-20 md:w-[450px] z-40
         bg-white/95 backdrop-blur-3xl rounded-3xl
         border border-white shadow-[0_30px_70px_rgba(15,23,42,0.2)]
-        p-8 pointer-events-auto select-none overflow-y-auto text-slate-800
+        p-6 md:p-8 pointer-events-auto select-none overflow-y-auto text-slate-800
         flex flex-col"
     >
       {/* Header */}

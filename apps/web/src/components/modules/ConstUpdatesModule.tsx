@@ -16,8 +16,7 @@ export default function ConstUpdatesModule() {
         border border-[#D4AF37]/50 shadow-[0_30px_70px_rgba(0,0,0,0.7)]
         flex flex-col items-center justify-center
         pointer-events-auto select-none
-        max-w-md text-center"
-      style={{ marginLeft: '48px' }}
+        max-w-md text-center w-[calc(100%-2rem)] md:w-auto md:ml-[48px]"
     >
       {/* Icon cluster */}
       <div className="relative mb-6">

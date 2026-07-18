@@ -50,7 +50,7 @@ export default function AmenitiesModule() {
 
       {/* Right-aligned glass playlist panel */}
       <div
-        className="fixed right-8 top-20 bottom-20 w-[420px] z-40
+        className="fixed inset-x-4 bottom-[104px] top-6 md:inset-x-auto md:right-8 md:top-20 md:bottom-20 md:w-[420px] z-40
           bg-white/95 backdrop-blur-3xl rounded-3xl border border-white
           shadow-[0_30px_70px_rgba(15,23,42,0.2)]
           flex flex-col pointer-events-auto select-none text-slate-800 overflow-hidden"

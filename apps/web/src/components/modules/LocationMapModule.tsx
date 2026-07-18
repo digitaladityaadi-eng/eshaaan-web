@@ -258,7 +258,7 @@ export default function LocationMapModule() {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -15, scale: 0.97 }}
             transition={{ type: 'spring', damping: 24, stiffness: 300 }}
-            className="absolute left-[140px] top-8 z-40 w-[380px] p-6 rounded-3xl bg-white/95 backdrop-blur-3xl border border-white shadow-[0_30px_75px_rgba(10,17,40,0.28)] flex flex-col gap-5 pointer-events-auto text-slate-800 overflow-hidden"
+            className="absolute inset-x-4 top-4 md:inset-x-auto md:left-[140px] md:top-8 z-40 md:w-[380px] p-4 md:p-6 rounded-3xl bg-white/95 backdrop-blur-3xl border border-white shadow-[0_30px_75px_rgba(10,17,40,0.28)] flex flex-col gap-4 md:gap-5 pointer-events-auto text-slate-800 overflow-hidden"
           >
             {/* Card Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -339,7 +339,7 @@ export default function LocationMapModule() {
 
       {/* ── Layer 2: Right-Side Frosted Glass Proximity Command Panel (right-8 top-8 bottom-8 w-[440px]) ── */}
       <div
-        className="absolute right-8 top-8 bottom-8 w-[440px] z-40
+        className="absolute inset-x-4 top-1/2 bottom-[104px] md:inset-x-auto md:right-8 md:top-8 md:bottom-8 md:w-[440px] z-40
           bg-white/85 backdrop-blur-3xl rounded-3xl
           shadow-[0_25px_75px_rgba(0,0,0,0.22)] border border-white/60
           flex flex-col overflow-hidden pointer-events-auto select-none text-slate-800"

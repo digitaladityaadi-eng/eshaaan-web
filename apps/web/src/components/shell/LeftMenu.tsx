@@ -51,11 +51,11 @@ export default function LeftMenu() {
   return (
     <nav
       id="left-navigation-rail"
-      className="fixed top-1/2 -translate-y-1/2 left-6 z-50
+      className="fixed bottom-4 left-4 right-4 md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:left-6 md:right-auto z-50
         bg-white/95 backdrop-blur-3xl border border-white/90
-        shadow-[0_30px_75px_rgba(15,23,42,0.25)] rounded-[36px] p-2.5
-        flex flex-col items-center gap-2
-        select-none pointer-events-auto max-h-[86vh] overflow-y-auto scrollbar-none"
+        shadow-[0_30px_75px_rgba(15,23,42,0.25)] rounded-[24px] md:rounded-[36px] p-2 md:p-2.5
+        flex flex-row md:flex-col items-center gap-1 md:gap-2
+        select-none pointer-events-auto overflow-x-auto md:overflow-x-visible md:overflow-y-auto md:max-h-[86vh] scrollbar-none"
     >
       {MENU_ITEMS.map((item) => {
         const isActive = activeModule === item.id;
@@ -66,7 +66,7 @@ export default function LeftMenu() {
             key={item.id}
             onClick={() => setActiveModule(item.id)}
             className={`
-              relative w-[72px] flex flex-col items-center justify-center py-2.5 px-1.5 rounded-2xl
+              relative flex-shrink-0 min-w-[64px] md:min-w-0 md:w-[72px] flex flex-col items-center justify-center py-2 md:py-2.5 px-1 md:px-1.5 rounded-2xl
               transition-colors duration-200 cursor-pointer group z-10
               ${isActive ? 'text-[#2563EB]' : 'text-slate-500 hover:text-slate-900'}
             `}
@@ -85,15 +85,15 @@ export default function LeftMenu() {
               <motion.div
                 layoutId="verticalActiveNotchDot"
                 transition={{ type: 'spring', damping: 22, stiffness: 320 }}
-                className="absolute -right-3.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#2563EB] border-[3px] border-white text-white shadow-lg shadow-blue-600/45 flex items-center justify-center z-20"
+                className="absolute -top-2.5 left-1/2 -translate-x-1/2 md:top-1/2 md:left-auto md:-right-3.5 md:-translate-y-1/2 md:translate-x-0 w-5 h-5 md:w-6 md:h-6 rounded-full bg-[#2563EB] border-2 md:border-[3px] border-white text-white shadow-lg shadow-blue-600/45 flex items-center justify-center z-20"
               >
-                <div className="w-1.5 h-1.5 bg-white rounded-full animate-pulse shadow-[0_0_6px_white]" />
+                <div className="w-1 md:w-1.5 h-1 md:h-1.5 bg-white rounded-full animate-pulse shadow-[0_0_6px_white]" />
               </motion.div>
             )}
 
             {/* Icon */}
             <IconComponent
-              size={20}
+              size={18}
               strokeWidth={isActive ? 2.5 : 1.75}
               className={`transition-all duration-200 ${
                 isActive

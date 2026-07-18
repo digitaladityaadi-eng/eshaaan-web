@@ -199,61 +199,61 @@ export default function MasterPlanModule() {
           and pauses on the last frame to act as the background.
           ══════════════════════════════════════════════════════════════════════ */}
       <div
-        className="absolute inset-0 z-0 bg-[#0F172A]"
-        style={{ paddingLeft: '96px' }}
+        className="absolute inset-0 z-0 bg-[#0F172A] pl-0 pb-[84px] md:pb-0 md:pl-[96px] overflow-x-auto md:overflow-hidden scrollbar-none"
         onClick={handleMapClick}
       >
-        <AnimatePresence mode="wait">
-          {currentLevel.transitionVideo ? (
-            <motion.video
-              key={currentLevel.id}
-              src={currentLevel.transitionVideo}
-              autoPlay
-              muted
-              playsInline
-              onEnded={() => setIsVideoTransitioning(false)}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4 }}
-              className="absolute inset-0 w-full h-full object-cover z-0"
-            />
-          ) : (
-            <motion.img
-              key={currentLevel.id}
-              src={currentLevel.bg!}
-              alt={`${viewLevel} map`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.4 }}
-              className="absolute inset-0 w-full h-full object-cover z-0"
-              draggable={false}
-            />
-          )}
-        </AnimatePresence>
+        <div className="relative w-full h-full min-w-[1200px] md:min-w-0">
+          <AnimatePresence mode="wait">
+            {currentLevel.transitionVideo ? (
+              <motion.video
+                key={currentLevel.id}
+                src={currentLevel.transitionVideo}
+                autoPlay
+                muted
+                playsInline
+                onEnded={() => setIsVideoTransitioning(false)}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.4 }}
+                className="absolute inset-0 w-full h-full object-cover z-0"
+              />
+            ) : (
+              <motion.img
+                key={currentLevel.id}
+                src={currentLevel.bg!}
+                alt={`${viewLevel} map`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.4 }}
+                className="absolute inset-0 w-full h-full object-cover z-0"
+                draggable={false}
+              />
+            )}
+          </AnimatePresence>
 
-        {/* ── Map Pins (Only show when transition is done) ────────────────── */}
-        <AnimatePresence mode="wait">
-          {!isVideoTransitioning && (
-            <motion.div
-              key={viewLevel + '-pins'}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="absolute inset-0 z-10"
-            >
-            {currentLevel.amenities.map((amenity, idx) => (
-              <div
-                key={amenity.id}
-                className="absolute -translate-x-1/2 -translate-y-full flex flex-col items-center cursor-pointer group z-10"
-                style={{ left: `${amenity.x}%`, top: `${amenity.y}%` }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveAmenity(amenity);
-                }}
+          {/* ── Map Pins (Only show when transition is done) ────────────────── */}
+          <AnimatePresence mode="wait">
+            {!isVideoTransitioning && (
+              <motion.div
+                key={viewLevel + '-pins'}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+                className="absolute inset-0 z-10"
               >
+              {currentLevel.amenities.map((amenity, idx) => (
+                <div
+                  key={amenity.id}
+                  className="absolute -translate-x-1/2 -translate-y-full flex flex-col items-center cursor-pointer group z-10"
+                  style={{ left: `${amenity.x}%`, top: `${amenity.y}%` }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveAmenity(amenity);
+                  }}
+                >
                 {/* Permanent Name Tag (Blue Pill) */}
                 <motion.div
                   initial={{ scale: 0, y: 10 }}
@@ -285,6 +285,7 @@ export default function MasterPlanModule() {
           </motion.div>
           )}
         </AnimatePresence>
+        </div>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════
@@ -364,7 +365,7 @@ export default function MasterPlanModule() {
       {/* ══════════════════════════════════════════════════════════════════════
           LAYER 2: Bottom-Center Level Switcher Dock
           ══════════════════════════════════════════════════════════════════════ */}
-      <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-20 select-none">
+      <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-20 select-none">
         <div
           className="bg-white/95 backdrop-blur-3xl border border-white/90 rounded-full
             p-1.5 shadow-[0_20px_60px_rgba(15,23,42,0.2)]

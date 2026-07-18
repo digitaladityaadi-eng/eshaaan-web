@@ -56,11 +56,10 @@ export default function GalleryModule() {
       <div
         className="fixed inset-0 z-30 bg-[#0A1128]/85 backdrop-blur-xl
           pointer-events-auto select-none overflow-hidden
-          flex flex-col"
-        style={{ paddingLeft: '120px' }}
+          flex flex-col pl-4 pr-4 pt-4 pb-[104px] md:pb-4 md:pl-[120px]"
       >
         {/* Top bar: Title + Filter pills */}
-        <div className="flex items-center justify-between px-16 pt-10 pb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-0 md:px-16 pt-6 md:pt-10 pb-4 md:pb-6">
           <div>
             <h2 className="text-lg font-bold uppercase tracking-wider text-white">Gallery</h2>
             <p className="text-[10px] text-white/40 tracking-wide uppercase mt-1">
@@ -68,7 +67,7 @@ export default function GalleryModule() {
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-[#0A1128]/60 backdrop-blur-lg rounded-full p-1 border border-[#D4AF37]/20">
+          <div className="flex items-center gap-1.5 bg-[#0A1128]/60 backdrop-blur-lg rounded-full p-1 border border-[#D4AF37]/20 self-start md:self-auto overflow-x-auto w-full md:w-auto">
             {FILTER_PILLS.map((pill) => {
               const isActive = filter === pill.id;
               return (
@@ -77,7 +76,7 @@ export default function GalleryModule() {
                   onClick={() => setFilter(pill.id)}
                   className={`
                     px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider
-                    transition-all duration-200 cursor-pointer
+                    transition-all duration-200 cursor-pointer flex-shrink-0
                     ${isActive
                       ? 'bg-[#D4AF37] text-[#0A1128] shadow-[0_2px_12px_rgba(212,175,55,0.4)]'
                       : 'text-white/50 hover:text-white/80'
@@ -92,8 +91,8 @@ export default function GalleryModule() {
         </div>
 
         {/* Image Grid */}
-        <div className="flex-1 overflow-y-auto px-16 pb-10">
-          <div className="grid grid-cols-4 gap-3">
+        <div className="flex-1 overflow-y-auto px-0 md:px-16 pb-10">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {filteredImages.map((img, i) => (
               <button
                 key={img.src}
