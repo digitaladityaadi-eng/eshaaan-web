@@ -1,0 +1,25 @@
+{
+  "name": "@eshaaan/db",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Drizzle ORM schema, client, and seed script for the Eshaaan real estate platform",
+  "scripts": {
+    "generate": "drizzle-kit generate",
+    "push": "drizzle-kit push",
+    "migrate": "tsx src/apply-migration.ts",
+    "seed": "tsx src/seed.ts",
+    "studio": "drizzle-kit studio"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.110.5",
+    "dotenv": "^16.4.7",
+    "drizzle-orm": "^0.41.0",
+    "postgres": "^3.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "drizzle-kit": "^0.31.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.8.3"
+  }
+}

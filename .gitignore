@@ -1,0 +1,47 @@
+# ─── Environment & Secrets ────────────────────────────────────────────────────
+# NEVER commit .env files — they contain database credentials and API keys
+.env
+.env.local
+.env.*.local
+.env.production
+
+# ─── Node ─────────────────────────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ─── Next.js (apps/web) ───────────────────────────────────────────────────────
+apps/web/.next/
+apps/web/out/
+apps/web/build/
+apps/web/next-env.d.ts
+apps/web/*.tsbuildinfo
+
+# ─── TypeScript ───────────────────────────────────────────────────────────────
+*.tsbuildinfo
+packages/db/dist/
+
+# ─── Drizzle ──────────────────────────────────────────────────────────────────
+# drizzle-kit studio artifacts
+.drizzle/
+
+# ─── OS & Editor ─────────────────────────────────────────────────────────────
+.DS_Store
+*.pem
+.vercel
+/coverage
+
+# ─── Yarn / PNPM / NVM ───────────────────────────────────────────────────────
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+.nvmrc
+
+# ─── Reference Files ────────────────────────────────────────────────────────
+REF/

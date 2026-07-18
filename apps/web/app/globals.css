@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+/* ─── Design Tokens — Luxurious Dark Navy & Champagne Gold ─────────── */
+:root {
+  --background:    #0A1128;
+  --foreground:    #F8FAFC;
+  --blue-deep:     #0A1128;
+  --blue-mid:      #132247;
+  --blue-accent:   #D4AF37;
+  --blue-sky:      #1A2C5B;
+  --gold-accent:   #D4AF37;
+  --slate-300:     #CBD5E1;
+  --white:         #FFFFFF;
+  --glass-bg:      rgba(10, 17, 40, 0.85);
+  --glass-border:  rgba(212, 175, 55, 0.25);
+  --glass-blur:    24px;
+  
+  --font-sans:     var(--font-sans-luxury), system-ui, sans-serif;
+  --font-serif:    var(--font-serif-luxury), Georgia, serif;
+}
+
+@theme inline {
+  --color-background:  var(--background);
+  --color-foreground:  var(--foreground);
+  --color-blue-deep:   var(--blue-deep);
+  --color-blue-mid:    var(--blue-mid);
+  --color-blue-accent: var(--blue-accent);
+  --color-blue-sky:    var(--blue-sky);
+  --color-gold-accent: var(--gold-accent);
+  --color-glass:       var(--glass-bg);
+  --font-sans:         var(--font-sans);
+  --font-serif:        var(--font-serif);
+}
+
+/* ─── Base Reset ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Glassmorphism Utility (Frosted Dark Navy & Champagne Gold) ───────── */
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.8), 
+              0 0 0 1px rgba(212, 175, 55, 0.15) inset;
+}
+
+/* ─── Strict Z-Index Layer System (3-Layer Architecture) ──────────────── */
+.glass-menu {
+  background: rgba(10,17,40,0.90);
+  backdrop-filter: blur(48px);
+  -webkit-backdrop-filter: blur(48px);
+  border-right: 1px solid rgba(212,175,55,0.2);
+}
+
+.glass-panel {
+  background: rgba(10,17,40,0.80);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border: 1px solid rgba(212,175,55,0.3);
+  box-shadow: 0 25px 50px rgba(0,0,0,0.6);
+}
+
+.glass-dock {
+  background: rgba(10,17,40,0.70);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(212,175,55,0.4);
+}
+
+/* ─── Scrollbar Hide Utility ─────────────────────────────────────────── */
+.scrollbar-none::-webkit-scrollbar { display: none; }
+.scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ─── Spacing & Typography Utilities ─────────────────────────────────────── */
+.text-tracked-out {
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-weight: 300;
+  font-size: 0.65rem;
+}
+
+.text-luxury-serif {
+  font-family: var(--font-serif);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+/* ─── Custom Bottom-Line Inputs ──────────────────────────────────────────── */
+.input-underline {
+  border: none;
+  border-bottom: 1px solid rgba(10, 17, 40, 0.15);
+  background: transparent;
+  outline: none;
+  padding: 10px 0;
+  color: var(--blue-deep);
+  border-radius: 0;
+  transition: border-color 0.25s ease;
+  font-size: 0.8rem;
+}
+.input-underline:focus {
+  border-bottom-color: var(--blue-accent);
+}
+
+/* ─── Scrollbar styling ──────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--blue-deep); opacity: 0.15; border-radius: 2px; }
+
+/* ─── Custom Thin Range Sliders ─────────────────────────────────────────── */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  background: rgba(10, 17, 40, 0.1);
+  border-radius: 2px;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--blue-accent);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+/* ─── Overlay Panel Animations ───────────────────────────────────────────── */
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-40px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(40px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.animate-slide-in-left  { animation: slideInLeft 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.animate-slide-in-right { animation: slideInRight 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.animate-fade-up        { animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.animate-fade-in        { animation: fadeIn 0.5s ease forwards; }
+
+/* ─── Status Badge Colors (Navy palette) ─────────────────────────────────── */
+.status-available   { color: var(--blue-accent); border-color: rgba(0, 112, 243, 0.2); background: rgba(0, 112, 243, 0.04); }
+.status-fast_selling { color: var(--gold-accent); border-color: rgba(201, 169, 110, 0.25); background: rgba(201, 169, 110, 0.06); }
+.status-sold        { color: #64748b; border-color: rgba(100, 116, 139, 0.15); background: rgba(100, 116, 139, 0.04); }
+
+/* ─── Canvas fills viewport ──────────────────────────────────────────────── */
+canvas { display: block; touch-action: none; }
+
+/* ─── Background Crossfade ───────────────────────────────────────────────── */
+.crossfade-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 700ms ease;
+}
