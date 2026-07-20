@@ -273,7 +273,7 @@ export default function TowersModule() {
 
   return (
     <div
-      className="absolute inset-0 z-10 overflow-hidden select-none"
+      className="absolute inset-0 z-10 overflow-hidden select-none bg-[#0A0A0A]"
       style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', sans-serif" }}
     >
       <AnimatePresence mode="wait">
@@ -283,7 +283,7 @@ export default function TowersModule() {
           <motion.div key="s1" variants={fade} initial="initial" animate="animate" exit="exit" className="absolute inset-0 bg-[#0A1128]">
             {/* Background: full-screen master plan */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <Image src="/tower/tower-master-plan.png" alt="Master Plan" fill priority className="object-contain p-4 md:p-8" />
+              <Image key="stage-1" src="/tower/tower-master-plan.png" alt="Master Plan" fill priority className="object-contain p-4 md:p-8" />
             </div>
 
             {/* Top Right text */}
@@ -326,6 +326,7 @@ export default function TowersModule() {
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 p-4 md:p-12">
               <div className="relative w-full h-[85%]">
                 <Image
+                  key={`stage-2-${activeTower.id}`}
                   src={activeTower.elevationImg}
                   alt={`${activeTower.towerName} Elevation`}
                   fill
@@ -495,6 +496,7 @@ export default function TowersModule() {
             <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none px-4 md:px-0 md:left-[240px] md:right-[200px]">
               <div className="relative w-full h-full flex items-center justify-center pointer-events-auto mt-24 md:mt-0">
                 <img
+                  key={`stage-3-${activeTower.id}-${activeFloor}`}
                   src={getFloorPlanPath(activeTower, activeFloor)}
                   alt={`Floor ${activeFloor} Plan`}
                   className="max-w-full max-h-[60%] md:max-w-[80%] md:max-h-[85%] object-contain"
@@ -645,6 +647,7 @@ export default function TowersModule() {
                     const imgSrc = getUnitLayoutPath(activeTower, activeFloor, suffix);
                     return (
                       <img
+                        key={`stage-4-${activeTower.id}-${activeFloor}-${activeUnit.flatNo}`}
                         src={imgSrc}
                         alt={`${activeUnit.flatNo} Layout`}
                         className="max-w-full max-h-full object-contain"
