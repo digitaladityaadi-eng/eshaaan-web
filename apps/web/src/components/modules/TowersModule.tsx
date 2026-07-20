@@ -48,6 +48,10 @@ interface TowerDef {
   labelX: number;         // % position on master plan image
   labelY: number;
   totalFloors: number;    // total floors in the elevation image
+  overlayLeft?: string;
+  overlayRight?: string;
+  buildingTopPct?: number;
+  buildingHeightPct?: number;
 }
 
 interface UnitData {
