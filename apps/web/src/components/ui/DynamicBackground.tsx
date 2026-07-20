@@ -15,6 +15,7 @@
  */
 'use client';
 
+import Image from 'next/image';
 import { useUnitStore, type TimeOfDay, type ActiveModule } from '@/src/store/unitStore';
 
 interface RenderImage {
@@ -60,11 +61,13 @@ export default function DynamicBackground() {
     >
       {/* Time-of-day aerial crossfade (for home, emi, enquiry, constupdates) */}
       {(showAerial || showDimmed) && RENDERS.map((img) => (
-        <img
+        <Image
           key={img.id}
           src={img.src}
           alt={img.alt}
-          className="absolute inset-0 w-full h-full object-cover"
+          fill
+          priority
+          className="object-cover"
           style={{
             opacity: timeOfDay === img.id ? 1 : 0,
             transition: 'opacity 1.5s ease-in-out',
@@ -76,10 +79,12 @@ export default function DynamicBackground() {
 
       {/* Static background for specific modules (masterplan, towers) */}
       {staticBg && (
-        <img
+        <Image
           src={staticBg}
           alt={`Eshaaan — ${activeModule}`}
-          className="absolute inset-0 w-full h-full object-cover"
+          fill
+          priority
+          className="object-cover"
           style={{ opacity: 1, transition: 'opacity 0.5s ease-in-out' }}
           draggable={false}
         />

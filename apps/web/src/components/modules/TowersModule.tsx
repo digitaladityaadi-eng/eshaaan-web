@@ -15,6 +15,7 @@
 'use client';
 
 import { useState, Suspense } from 'react';
+import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Canvas, useLoader } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
@@ -282,7 +283,7 @@ export default function TowersModule() {
           <motion.div key="s1" variants={fade} initial="initial" animate="animate" exit="exit" className="absolute inset-0 bg-[#0A1128]">
             {/* Background: full-screen master plan */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <img src="/tower/tower-master-plan.png" alt="Master Plan" className="max-w-full max-h-full object-contain" />
+              <Image src="/tower/tower-master-plan.png" alt="Master Plan" fill priority className="object-contain p-4 md:p-8" />
             </div>
 
             {/* Top Right text */}
@@ -322,13 +323,17 @@ export default function TowersModule() {
         {stage === 2 && activeTower && activeFloor !== null && (
           <motion.div key="s2" variants={fade} initial="initial" animate="animate" exit="exit" className="absolute inset-0 bg-[#0A1128]">
             {/* Full-screen elevation render container */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-              <img
-                src={activeTower.elevationImg}
-                alt={`${activeTower.towerName} Elevation`}
-                className="max-w-[90%] max-h-[85%] object-contain pointer-events-none"
-                style={{ display: 'block' }}
-              />
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 p-4 md:p-12">
+              <div className="relative w-full h-[85%]">
+                <Image
+                  src={activeTower.elevationImg}
+                  alt={`${activeTower.towerName} Elevation`}
+                  fill
+                  priority
+                  className="object-contain pointer-events-none"
+                  style={{ display: 'block' }}
+                />
+              </div>
             </div>
 
             {/* Gold Floor Highlight Overlay — screen-level absolute positioning */}
