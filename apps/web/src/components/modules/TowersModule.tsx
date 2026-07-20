@@ -1,287 +1,803 @@
 /**
- * TowersModule.tsx — Tower drill-down overlay + interactive TowerExplorer integration
+ * TowersModule.tsx — Full 5-Stage Tower Drill-Down
  *
- * Upgraded to strictly align with LeftMenu (starting at left-[120px] with w-[390px] width)
- * and provide luxurious, perfectly spaced typography across all 3 selection steps.
+ * Stage 1: Master Overview — full-screen complex render + interactive Tower A/B/C labels
+ * Stage 2: Tower Elevation + Floor Select — full-screen elevation + gold floor highlight + EXPLORE
+ * Stage 3: 2D Floor Plate — floor plan image + gold unit pins + floor number switcher + mini-map
+ * Stage 4: Unit Layout + Data Panel — unit image + specs grid + attribute booleans + action pills
+ * Stage 5: Full-screen Lightbox — 3D image view / 360° Virtual Tour / Balcony Drone
+ *
+ * Theme: Dark navy (#0A1128) + Gold (#D4AF37) per AGENTS.md
+ * Animations: framer-motion crossfades between all stages
+ * Data: towers_data.json from /Assets/
+ * Assets: public/tower/ folder structure
  */
 'use client';
 
-import dynamic from 'next/dynamic';
-import { useUnitStore, type TowerId } from '@/src/store/unitStore';
-import { Building2, ChevronRight, Layers, Home, Sparkles } from 'lucide-react';
+import { useState, Suspense } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Canvas, useLoader } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+import * as THREE from 'three';
+import {
+  ChevronLeft,
+  ChevronDown,
+  ChevronUp,
+  X,
+  Heart,
+  Box,
+  Camera,
+  Wind,
+  Check,
+  XCircle,
+} from 'lucide-react';
+import towersData from '@/src/data/towers_data.json';
 
-const TowerExplorer = dynamic(
-  () => import('@/src/components/views/TowerExplorer'),
-  { ssr: false }
-);
+// ─── Types ────────────────────────────────────────────────────────────────────
 
-interface TowerConfig {
-  id: TowerId;
-  label: string;
-  subtitle: string;
-  floors: number[];
-}
-
-interface FlatOption {
+interface TowerDef {
   id: string;
-  label: string;
-  bhk: string;
-  sqft: number;
-  facing: string;
+  towerId: string;        // matches towers_data.json towerId ("A"|"B"|"C")
+  towerName: string;
+  floorPrefix: string;    // "T1"|"T2"|"T3"
+  floorsDir: string;      // "Tower A"|"Tower B"|"Tower C"
+  floorsSubDir: string;   // "T1 Floors"|"T2 Floors"|"T3 Floors"
+  unitLetter: string;     // "A"|"B"|"C"
+  elevationImg: string;
+  floors: number[];
+  labelX: number;         // % position on master plan image
+  labelY: number;
+  totalFloors: number;    // total floors in the elevation image
 }
 
-const TOWERS: TowerConfig[] = [
-  { id: 'T1', label: 'Tower A', subtitle: 'North Wing — 4BHK Premium', floors: [2, 3, 4, 5, 6, 7, 8] },
-  { id: 'T2', label: 'Tower B', subtitle: 'Central Wing — 3BHK Grand', floors: [2, 3, 4, 5, 6, 7] },
-  { id: 'T3', label: 'Tower C', subtitle: 'South Wing — 4BHK Ultra', floors: [1, 2, 3, 4] },
+interface UnitData {
+  flatNo: string;
+  floor: number;
+  unitType: string;
+  carpetArea: number;
+  balconyArea: number;
+  bua: number;
+  terraceArea: number;
+  camArea: number;
+  facingPond: string;
+  facingRiver: string;
+  facingAngularRiver: string;
+  facingSouth: string;
+  price: string;
+  description: string;
+}
+
+type Stage = 1 | 2 | 3 | 4 | 5;
+type LightboxMode = '3d' | 'virtual' | 'drone';
+
+// ─── Tower Configuration ──────────────────────────────────────────────────────
+
+const TOWERS: TowerDef[] = [
+  {
+    id: 'A', towerId: 'A', towerName: 'Tower A',
+    floorPrefix: 'T1', floorsDir: 'Tower A', floorsSubDir: 'T1 Floors', unitLetter: 'A',
+    elevationImg: '/tower/tower-explore.png',
+    floors: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    labelX: 32, labelY: 35, totalFloors: 11,
+    overlayLeft: '10%', overlayRight: '8%', buildingTopPct: 18, buildingHeightPct: 57,
+  },
+  {
+    id: 'B', towerId: 'B', towerName: 'Tower B',
+    floorPrefix: 'T2', floorsDir: 'Tower B', floorsSubDir: 'T2 Floors', unitLetter: 'B',
+    elevationImg: '/tower/tower-b-explore.png',
+    floors: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    labelX: 74, labelY: 38, totalFloors: 11,
+    overlayLeft: '10%', overlayRight: '8%', buildingTopPct: 18, buildingHeightPct: 57,
+  },
+  {
+    id: 'C', towerId: 'C', towerName: 'Tower C',
+    floorPrefix: 'T3', floorsDir: 'Tower C', floorsSubDir: 'T3 Floors', unitLetter: 'C',
+    elevationImg: '/tower/tower-explore.png',
+    floors: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    labelX: 61, labelY: 8, totalFloors: 12,
+    overlayLeft: '10%', overlayRight: '8%', buildingTopPct: 18, buildingHeightPct: 57,
+  },
 ];
 
-const FLATS_BY_TOWER: Record<TowerId, FlatOption[]> = {
-  T1: [
-    { id: 'A1', label: 'Suite A1', bhk: '4BHK Premium Suite', sqft: 3667, facing: 'River & Pond View' },
-    { id: 'A2', label: 'Suite A2', bhk: '4BHK Grand Suite', sqft: 3493, facing: 'Podium Garden View' },
-    { id: 'A3', label: 'Suite A3', bhk: '4BHK Executive', sqft: 3681, facing: 'East Sunrise View' },
-    { id: 'A4', label: 'Suite A4', bhk: '3BHK Luxury', sqft: 3292, facing: 'Pool & Club View' },
-    { id: 'A5', label: 'Suite A5', bhk: '4BHK Royal', sqft: 3688, facing: 'Panoramic Waterfront' },
-  ],
-  T2: [
-    { id: 'B1', label: 'Suite B1', bhk: '3BHK Grand Suite', sqft: 2850, facing: 'Central Courtyard' },
-    { id: 'B2', label: 'Suite B2', bhk: '3BHK Premium', sqft: 2920, facing: 'Pool Deck View' },
-    { id: 'B3', label: 'Suite B3', bhk: '3BHK Executive', sqft: 2890, facing: 'Garden Promenade' },
-    { id: 'B4', label: 'Suite B4', bhk: '3BHK Royal Suite', sqft: 3150, facing: 'East Sunrise View' },
-    { id: 'B5', label: 'Suite B5', bhk: '3BHK Luxury Residence', sqft: 2750, facing: 'South Lawn' },
-    { id: 'B6', label: 'Suite B6', bhk: '3BHK Panoramic', sqft: 3280, facing: 'West Sunset Horizon' },
-  ],
-  T3: [
-    { id: 'C1', label: 'Suite C1', bhk: '4BHK Ultra Luxury', sqft: 4150, facing: 'Uninterrupted River' },
-    { id: 'C2', label: 'Suite C2', bhk: '4BHK Sky Mansion', sqft: 4280, facing: 'South Horizon' },
-    { id: 'C3', label: 'Suite C3', bhk: '4BHK Panoramic', sqft: 4120, facing: 'Riverside Park' },
-    { id: 'C4', label: 'Suite C4', bhk: '4BHK Grand Pent-Style', sqft: 4350, facing: 'Waterfront Promenade' },
-    { id: 'C5', label: 'Suite C5', bhk: '4BHK Private Suite', sqft: 3950, facing: 'Garden & Club View' },
-    { id: 'C6', label: 'Suite C6', bhk: '4BHK Royal Residence', sqft: 4200, facing: '360° Open Green View' },
-  ],
+// ─── Asset Path Helpers ───────────────────────────────────────────────────────
+
+function getFloorPlanPath(tower: TowerDef, floor: number): string {
+  const { floorPrefix: p, floorsDir: d, floorsSubDir: s } = tower;
+  if (tower.id === 'A') {
+    if (floor <= 5) return `/tower/${d}/${s}/Floor ${floor}/${p}_${floor}_floor.png`;
+    if (floor === 6 || floor === 9) return `/tower/${d}/${s}/Floor ${floor}/${p}_f6_f9.png`;
+    if (floor === 7 || floor === 10) return `/tower/${d}/${s}/Floor ${floor}/${p}_f7_f10.png`;
+    if (floor === 8 || floor === 11) return `/tower/${d}/${s}/Floor ${floor}/${p}_f8_f11.png`;
+  }
+  if (tower.id === 'B') {
+    if (floor <= 4) return `/tower/${d}/${s}/Floor ${floor}/${p}_${floor}_floor.png`;
+    if (floor === 5 || floor === 8 || floor === 11) return `/tower/${d}/${s}/Floor ${floor}/${p}_5f_8f_11f.png`;
+    if (floor === 6 || floor === 9) return `/tower/${d}/${s}/Floor ${floor}/${p}_f6_f9.png`;
+    if (floor === 7 || floor === 10) return `/tower/${d}/${s}/Floor ${floor}/${p}_f7_f10.png`;
+  }
+  if (tower.id === 'C') {
+    if (floor <= 4) return `/tower/${d}/${s}/Floor ${floor}/${p}_${floor}_floor.png`;
+    if (floor === 5 || floor === 8 || floor === 11) return `/tower/${d}/${s}/Floor ${floor}/${p}_5f_8f_11f.png`;
+    if (floor === 6 || floor === 9) return `/tower/${d}/${s}/Floor ${floor}/${p}_f6_f9.png`;
+    if (floor === 7 || floor === 10) return `/tower/${d}/${s}/Floor ${floor}/${p}_f7_f10.png`;
+  }
+  return `/tower/${d}/${s}/Floor ${floor}/${p}_${floor}_floor.png`;
+}
+
+function getTypeNum(tower: TowerDef, floor: number): number {
+  if (tower.id === 'A') {
+    if (floor <= 5) return floor;
+    if (floor === 6 || floor === 9) return 6;
+    if (floor === 7 || floor === 10) return 7;
+    if (floor === 8 || floor === 11) return 8;
+  }
+  if (tower.id === 'B') {
+    if (floor <= 4) return floor;
+    if (floor === 5 || floor === 8 || floor === 11) return 5;
+    if (floor === 6 || floor === 9) return 6;
+    if (floor === 7 || floor === 10) return 7;
+  }
+  return floor;
+}
+
+function getUnitLayoutPath(tower: TowerDef, floor: number, unitSuffix: string): string {
+  const { floorPrefix: p, floorsDir: d, floorsSubDir: s } = tower;
+  const typeNum = getTypeNum(tower, floor);
+  return `/tower/${d}/${s}/Floor ${floor}/${p}_${typeNum}F_${unitSuffix}.png`;
+}
+
+// ─── Data Helpers ─────────────────────────────────────────────────────────────
+
+function getUnitsForFloor(towerId: string, floor: number): UnitData[] {
+  const tData = (towersData as any).towers.find((t: any) => t.towerId === towerId);
+  if (!tData) return [];
+  const fData = tData.floors.find((f: any) => f.floorNumber === floor);
+  if (!fData) return [];
+  return fData.units as UnitData[];
+}
+
+// Approximate pin positions on the floor plan image (% from top-left of image)
+const UNIT_PINS: Record<string, { x: number; y: number }[]> = {
+  A: [{ x: 26, y: 58 }, { x: 43, y: 34 }, { x: 61, y: 34 }, { x: 75, y: 57 }, { x: 61, y: 76 }],
+  B: [{ x: 20, y: 44 }, { x: 34, y: 28 }, { x: 50, y: 28 }, { x: 66, y: 44 }, { x: 66, y: 64 }, { x: 50, y: 76 }],
+  C: [{ x: 22, y: 40 }, { x: 38, y: 26 }, { x: 55, y: 26 }, { x: 70, y: 40 }, { x: 70, y: 62 }, { x: 55, y: 74 }],
 };
 
+// ─── 360° Panorama Sphere (R3F) ───────────────────────────────────────────────
+
+function PanoSphere({ src }: { src: string }) {
+  const texture = useLoader(THREE.TextureLoader, src);
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.minFilter = THREE.LinearFilter;
+  return (
+    <mesh>
+      <sphereGeometry args={[500, 60, 40]} />
+      <meshBasicMaterial map={texture} side={THREE.BackSide} toneMapped={false} />
+    </mesh>
+  );
+}
+
+const VIRTUAL_ROOMS = [
+  { id: 'living', label: 'Living', file: 'Living_Room.png' },
+  { id: 'bed1', label: 'Bedroom 1', file: 'Bedroom_1.png' },
+  { id: 'bed2', label: 'Bedroom 2', file: 'Bedroom_2.png' },
+  { id: 'bed3', label: 'Bedroom 3', file: 'Bedroom_3.png' },
+  { id: 'kitchen', label: 'Kitchen', file: 'Kitchan.png' },
+];
+
+// ─── Motion Variants ──────────────────────────────────────────────────────────
+
+const fade = {
+  initial: { opacity: 0, scale: 0.985 },
+  animate: { opacity: 1, scale: 1, transition: { duration: 0.38, ease: 'easeOut' as const } },
+  exit:    { opacity: 0, scale: 1.015, transition: { duration: 0.22, ease: 'easeIn' as const } },
+};
+
+const slideLeft = {
+  initial: { opacity: 0, x: -36 },
+  animate: { opacity: 1, x: 0, transition: { duration: 0.4, ease: 'easeOut' as const } },
+};
+
+const slideRight = {
+  initial: { opacity: 0, x: 36 },
+  animate: { opacity: 1, x: 0, transition: { duration: 0.4, ease: 'easeOut' as const } },
+};
+
+const slideUp = {
+  initial: { opacity: 0, y: 24 },
+  animate: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' as const, delay: 0.2 } },
+};
+
+// ─── Main Component ───────────────────────────────────────────────────────────
+
 export default function TowersModule() {
-  const {
-    selectedTower,
-    setSelectedTower,
-    selectedFloor,
-    setSelectedFloor,
-    selectedFlatId,
-    setSelectedFlatId,
-  } = useUnitStore();
+  const [stage, setStage] = useState<Stage>(1);
+  const [activeTower, setActiveTower] = useState<TowerDef | null>(null);
+  const [activeFloor, setActiveFloor] = useState<number | null>(null);
+  const [activeUnit, setActiveUnit] = useState<UnitData | null>(null);
+  const [lightboxMode, setLightboxMode] = useState<LightboxMode | null>(null);
+  const [floorDropdownOpen, setFloorDropdownOpen] = useState(false);
+  const [currentRoom, setCurrentRoom] = useState(VIRTUAL_ROOMS[0]);
+  const [favourites, setFavourites] = useState<string[]>([]);
 
-  const activeTowerConfig = TOWERS.find((t) => t.id === selectedTower) ?? TOWERS[0];
-  const activeFlats = FLATS_BY_TOWER[selectedTower] ?? FLATS_BY_TOWER.T1;
+  const selectTower = (t: TowerDef) => {
+    setActiveTower(t);
+    const midFloor = t.floors[Math.floor(t.floors.length / 2)];
+    setActiveFloor(midFloor);
+    setStage(2);
+  };
 
-  const handleFlatSelect = (flat: FlatOption) => {
-    setSelectedFlatId(flat.id);
-    useUnitStore.setState({
-      selectedBhk: flat.bhk,
-      selectedUnitSqft: flat.sqft,
-      selectedStatus: 'available',
-    });
+  const selectFloor = (f: number) => {
+    setActiveFloor(f);
+    setFloorDropdownOpen(false);
+  };
+
+  const selectUnit = (u: UnitData) => { setActiveUnit(u); setStage(4); };
+  const openLightbox = (m: LightboxMode) => { setLightboxMode(m); setStage(5); };
+  const closeLightbox = () => { setLightboxMode(null); setStage(4); };
+
+  const toggleFav = (flatNo: string) =>
+    setFavourites(prev =>
+      prev.includes(flatNo) ? prev.filter(f => f !== flatNo) : [...prev, flatNo]
+    );
+
+  // Compute gold floor highlight position over the building elevation image
+  const getHighlightStyle = (tower: TowerDef, floor: number) => {
+    const topOffset = tower.buildingTopPct || 10;
+    const heightSpan = tower.buildingHeightPct || 75;
+    
+    // Each floor slice height without any gaps
+    const floorHeightPct = heightSpan / tower.totalFloors;
+    const floorFromBottom = floor - 1;
+    const topPct = topOffset + heightSpan - (floorFromBottom + 1) * floorHeightPct;
+
+    return { 
+      top: `${topPct}%`, 
+      height: `${floorHeightPct}%`,
+      left: tower.overlayLeft || '20%',
+      right: tower.overlayRight || '20%',
+    };
+  };
+
+  const getOrdinal = (n: number) => {
+    const s = ["th", "st", "nd", "rd"];
+    const v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
   };
 
   return (
-    <div className="absolute inset-0 z-10 select-none">
-      {/* ── Background: TowerExplorer Interactive 3D/Widescreen Cutaway ── */}
-      <TowerExplorer />
+    <div
+      className="absolute inset-0 z-10 overflow-hidden select-none"
+      style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', sans-serif" }}
+    >
+      <AnimatePresence mode="wait">
 
-      {/* ── Foreground Left Rail (`left-[120px] w-[390px]`) ── */}
-      <div
-        className="absolute inset-x-4 top-6 bottom-[104px] md:inset-x-auto md:left-[120px] md:top-6 md:bottom-6 md:w-[390px] z-40
-          bg-white/95 backdrop-blur-3xl rounded-3xl
-          border border-white shadow-[0_25px_65px_rgba(15,23,42,0.22)]
-          pointer-events-auto overflow-hidden text-slate-800
-          flex flex-col transition-all duration-300"
-      >
-        {/* Header */}
-        <div className="px-7 pt-6 pb-4 border-b border-slate-200/80 flex-shrink-0 bg-gradient-to-b from-blue-50/60 to-transparent">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#EEF2FF] flex items-center justify-center border border-blue-200/80 shadow-sm text-[#2563EB]">
-                <Building2 size={18} />
-              </div>
-              <div>
-                <span className="text-[9px] font-black tracking-[0.2em] uppercase text-[#2563EB] block leading-none">
-                  INTERACTIVE SELECTOR
-                </span>
-                <h2 className="text-sm font-black uppercase tracking-tight text-slate-900 font-sans mt-0.5">
-                  Tower Explorer
-                </h2>
-              </div>
+        {/* ═══════════ STAGE 1: MASTER OVERVIEW ══════════════════════════════ */}
+        {stage === 1 && (
+          <motion.div key="s1" variants={fade} initial="initial" animate="animate" exit="exit" className="absolute inset-0 bg-[#0A1128]">
+            {/* Background: full-screen master plan */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <img src="/tower/tower-master-plan.png" alt="Master Plan" className="max-w-full max-h-full object-contain" />
             </div>
-            {selectedFlatId && (
-              <button
-                onClick={() => setSelectedFlatId(null)}
-                className="text-[10px] font-black uppercase tracking-wider text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors cursor-pointer bg-[#EEF2FF] px-3 py-1.5 rounded-xl border border-blue-200 shadow-sm"
+
+            {/* Top Right text */}
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0, transition: { duration: 0.5 } }}
+              className="absolute top-20 right-20 z-20 text-right flex flex-col items-end"
+            >
+              <svg width="24" height="6" viewBox="0 0 24 6" fill="none" xmlns="http://www.w3.org/2000/svg" className="mb-2">
+                <path d="M1 4.5C3.5 4.5 5 1.5 8 1.5C11 1.5 12.5 4.5 15 4.5C17.5 4.5 19 1.5 22 1.5" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round"/>
+              </svg>
+              <h1 className="text-[32px] font-light text-[#D4AF37] mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+                Every detail in place!
+              </h1>
+              <p className="text-[11px] text-white/50 font-medium max-w-[200px] leading-relaxed">
+                Piecing together a master layout that brings it all together.
+              </p>
+            </motion.div>
+
+            {/* Interactive Tower Labels */}
+            {TOWERS.map((tower, i) => (
+              <motion.button
+                key={tower.id}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1, transition: { delay: 0.3 + i * 0.1 } }}
+                onClick={() => selectTower(tower)}
+                className="absolute z-30 group cursor-pointer pointer-events-auto flex items-center justify-center px-8 py-2.5 rounded-[30px] border border-[#D4AF37]/60 bg-[#0A1128]/60 backdrop-blur-sm hover:bg-[#D4AF37]/20 transition-all"
+                style={{ left: `${tower.labelX}%`, top: `${tower.labelY}%`, transform: 'translate(-50%, -50%)' }}
               >
-                ← Back to List
+                <span className="text-[10px] font-medium text-white/90 tracking-widest uppercase">{tower.towerName}</span>
+              </motion.button>
+            ))}
+          </motion.div>
+        )}
+
+        {/* ═══════════ STAGE 2: TOWER ELEVATION + FLOOR SELECT ════════════════ */}
+        {stage === 2 && activeTower && activeFloor !== null && (
+          <motion.div key="s2" variants={fade} initial="initial" animate="animate" exit="exit" className="absolute inset-0 bg-[#0A1128]">
+            {/* Full-screen elevation render container */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+              <img
+                src={activeTower.elevationImg}
+                alt={`${activeTower.towerName} Elevation`}
+                className="max-w-[90%] max-h-[85%] object-contain pointer-events-none"
+                style={{ display: 'block' }}
+              />
+            </div>
+
+            {/* Gold Floor Highlight Overlay — screen-level absolute positioning */}
+            {activeFloor !== null && (() => {
+              const style = getHighlightStyle(activeTower, activeFloor);
+              return (
+                <div className="absolute z-20 pointer-events-none transition-[top,height] duration-500 ease-in-out" style={style}>
+                  <motion.div
+                    key={activeFloor}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1, transition: { duration: 0.3 } }}
+                    className="w-full h-full relative"
+                  >
+                    {/* Gold semi-transparent band */}
+                    <div className="absolute inset-0 bg-[#D4AF37]/25 border-t border-b border-[#D4AF37]/50" />
+
+                    {/* EXPLORE button attached to the left of the gold band */}
+                    <div className="absolute top-1/2 left-4 -translate-y-1/2 flex items-center pointer-events-auto">
+                      <motion.button
+                        key={`explore-${activeFloor}`}
+                        initial={{ scale: 0.9, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1, transition: { type: 'spring', stiffness: 280, delay: 0.1 } }}
+                        onClick={() => setStage(3)}
+                        className="px-6 py-2.5 rounded-[30px] border border-[#D4AF37]/50 text-white font-medium text-[9px] tracking-widest uppercase hover:bg-white/10 transition-all cursor-pointer flex items-center bg-[#0A1128]/80 backdrop-blur-sm"
+                      >
+                        EXPLORE
+                      </motion.button>
+                    </div>
+                  </motion.div>
+                </div>
+              );
+            })()}
+
+            {/* Top Left: Back Button */}
+            <div className="absolute top-10 left-[120px] z-30">
+              <button onClick={() => setStage(1)} className="flex items-center gap-3 px-6 py-2.5 rounded-full border border-white/20 hover:border-white/40 bg-black/20 backdrop-blur-md transition-all cursor-pointer">
+                <ChevronLeft size={16} strokeWidth={1.5} className="text-white/60" />
+                <span className="text-[11px] font-medium text-white/50 uppercase tracking-widest">Back</span>
               </button>
-            )}
-          </div>
-          <p className="text-[10px] text-slate-500 font-bold tracking-wider uppercase mt-2">
-            {selectedFlatId ? `Floor ${selectedFloor} — Flat ${selectedFlatId} Blueprint Active` : 'Step-by-Step Residence Drill-Down'}
-          </p>
-        </div>
-
-        {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-5 scrollbar-none">
-          {/* Step 1: Tower Selector */}
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-[#2563EB] px-1 mb-2.5 flex items-center gap-1.5">
-              <span>1. Select Wing / Tower</span>
-            </p>
-            <div className="flex flex-col gap-2">
-              {TOWERS.map((tower) => {
-                const isSelected = selectedTower === tower.id;
-                return (
-                  <button
-                    key={tower.id}
-                    onClick={() => {
-                      setSelectedTower(tower.id);
-                      setSelectedFlatId(null);
-                    }}
-                    className={`
-                      w-full text-left px-4 py-3 rounded-2xl transition-all duration-200 cursor-pointer
-                      flex items-center justify-between group border
-                      ${isSelected
-                        ? 'bg-[#EEF2FF] border-blue-300 text-[#2563EB] shadow-md shadow-blue-500/15 font-black scale-[1.01]'
-                        : 'bg-white/80 text-slate-600 border-slate-200/80 hover:bg-slate-50 hover:text-slate-900 font-bold'
-                      }
-                    `}
-                  >
-                    <div>
-                      <h3 className={`text-sm tracking-tight ${isSelected ? 'text-[#2563EB] font-black' : 'text-slate-900 font-extrabold'}`}>
-                        {tower.label}
-                      </h3>
-                      <p className={`text-[10px] mt-0.5 ${isSelected ? 'text-[#2563EB]/80 font-bold' : 'text-slate-400 font-semibold'}`}>
-                        {tower.subtitle}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`text-[10px] px-2.5 py-1 rounded-full font-black uppercase ${
-                        isSelected ? 'bg-[#2563EB] text-white shadow-sm' : 'bg-slate-100 text-slate-500'
-                      }`}>
-                        {tower.floors.length} Floors
-                      </span>
-                      <ChevronRight size={16} className={isSelected ? 'text-[#2563EB]' : 'text-slate-400 group-hover:translate-x-0.5 transition-transform'} />
-                    </div>
-                  </button>
-                );
-              })}
             </div>
-          </div>
 
-          {/* Step 2: Floor Level Selector */}
-          <div>
-            <div className="flex items-center justify-between px-1 mb-2.5">
-              <p className="text-[10px] font-black uppercase tracking-widest text-[#2563EB] flex items-center gap-1.5">
-                <Layers size={13} className="text-[#2563EB]" />
-                <span>2. Level (Floor {selectedFloor})</span>
-              </p>
-              <span className="text-[10px] font-extrabold text-slate-400 uppercase">
-                {activeTowerConfig.floors.length} Levels Available
+            {/* Top Right: Tower Pill & Text */}
+            <div className="absolute top-10 right-12 z-30 flex flex-col items-end">
+              <div className="px-10 py-2.5 rounded-[30px] border border-[#D4AF37]/50 text-white/70 text-sm font-light mb-8">
+                {activeTower.towerName}
+              </div>
+              <svg width="24" height="6" viewBox="0 0 24 6" fill="none" xmlns="http://www.w3.org/2000/svg" className="mb-4">
+                <path d="M1 4.5C3.5 4.5 5 1.5 8 1.5C11 1.5 12.5 4.5 15 4.5C17.5 4.5 19 1.5 22 1.5" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round"/>
+              </svg>
+              <h2 className="text-[34px] text-white/80 leading-snug text-right max-w-[280px]" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+                Live where every<br />moment feels alive
+              </h2>
+            </div>
+
+            {/* Right Center: Floor Selector */}
+            <motion.div
+              variants={fade}
+              initial="initial"
+              animate="animate"
+              className="absolute right-12 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-6"
+            >
+              <button
+                onClick={() => {
+                  const idx = activeTower.floors.indexOf(activeFloor);
+                  if (idx < activeTower.floors.length - 1) setActiveFloor(activeTower.floors[idx + 1]);
+                }}
+                className="w-12 h-6 flex items-center justify-center text-[#D4AF37] hover:bg-[#D4AF37]/10 rounded transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                disabled={activeTower.floors.indexOf(activeFloor) === activeTower.floors.length - 1}
+              >
+                <ChevronUp size={24} strokeWidth={1} />
+              </button>
+              
+              <div className="px-8 py-3 rounded-[30px] border border-[#D4AF37]/50 bg-transparent">
+                <span className="text-[11px] font-medium text-white/80 tracking-widest uppercase">
+                  FLOOR {activeFloor}
+                </span>
+              </div>
+
+              <button
+                onClick={() => {
+                  const idx = activeTower.floors.indexOf(activeFloor);
+                  if (idx > 0) setActiveFloor(activeTower.floors[idx - 1]);
+                }}
+                className="w-12 h-6 flex items-center justify-center text-[#D4AF37] hover:bg-[#D4AF37]/10 rounded transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                disabled={activeTower.floors.indexOf(activeFloor) === 0}
+              >
+                <ChevronDown size={24} strokeWidth={1} />
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {/* ═══════════ STAGE 3: 2D FLOOR PLATE ════════════════════════════════ */}
+        {stage === 3 && activeTower && activeFloor !== null && (
+          <motion.div key="s3" variants={fade} initial="initial" animate="animate" exit="exit" className="absolute inset-0 bg-[#0A1128]">
+            
+            {/* Top Left: Back Button */}
+            <div className="absolute top-8 left-[120px] z-30 flex items-center gap-4">
+              <button onClick={() => setStage(2)} className="w-10 h-10 rounded-full bg-[#D4AF37]/40 flex items-center justify-center text-white/70 hover:text-white transition-all cursor-pointer">
+                <ChevronLeft size={18} strokeWidth={1.5} />
+              </button>
+              <span className="text-[11px] font-medium text-white/50 uppercase tracking-widest">Back</span>
+            </div>
+
+            {/* Top Right: Tower Pill */}
+            <div className="absolute top-8 right-8 z-30">
+              <div className="px-10 py-3 rounded-[30px] border border-[#D4AF37]/50 text-white/90 text-xl font-light">
+                {activeTower.towerName}
+              </div>
+            </div>
+
+            {/* ── LEFT: HUGE FLOOR NUMBER + DROPDOWN ── */}
+            <motion.div
+              variants={slideLeft} initial="initial" animate="animate"
+              className="absolute left-[120px] top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-4"
+            >
+              <span
+                className="text-[140px] text-white/40 leading-none select-none"
+                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 200 }}
+              >
+                {activeFloor}
               </span>
-            </div>
-            <div className="grid grid-cols-7 gap-2">
-              {[...activeTowerConfig.floors].map((floor) => {
-                const isActive = selectedFloor === floor;
-                return (
-                  <button
-                    key={floor}
-                    onClick={() => {
-                      setSelectedFloor(floor);
-                      setSelectedFlatId(null);
-                    }}
-                    className={`
-                      py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer text-center border
-                      ${isActive
-                        ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-md shadow-blue-500/25 scale-105'
-                        : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-blue-50 hover:text-[#2563EB]'
-                      }
-                    `}
-                  >
-                    L{floor}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+              <div className="relative">
+                <button
+                  onClick={() => setFloorDropdownOpen(v => !v)}
+                  className="flex items-center gap-3 px-6 py-2 rounded-full border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-all cursor-pointer"
+                >
+                  <span className="text-sm font-medium tracking-wide">Floor</span>
+                  <ChevronDown size={14} />
+                </button>
 
-          {/* Step 3: Flat / Unit Selector (`p-4 rounded-2xl border`) */}
-          <div>
-            <div className="flex items-center justify-between px-1 mb-2.5">
-              <p className="text-[10px] font-black uppercase tracking-widest text-[#2563EB] flex items-center gap-1.5">
-                <Home size={13} className="text-[#2563EB]" />
-                <span>3. Select Residence (Level {selectedFloor})</span>
-              </p>
+                {/* Dropdown */}
+                <AnimatePresence>
+                  {floorDropdownOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8, scaleY: 0.85 }}
+                      animate={{ opacity: 1, y: 0, scaleY: 1, transition: { duration: 0.22 } }}
+                      exit={{ opacity: 0, y: -8, scaleY: 0.85, transition: { duration: 0.15 } }}
+                      className="origin-top absolute top-full left-0 mt-2 w-44 bg-[#0A1128]/96 backdrop-blur-2xl border border-[#D4AF37]/30 rounded-2xl overflow-y-auto shadow-2xl z-50 max-h-64 scrollbar-none"
+                    >
+                      {[...activeTower.floors].reverse().map((f) => (
+                        <button
+                          key={f}
+                          onClick={() => { selectFloor(f); setFloorDropdownOpen(false); }}
+                          className={`w-full text-left px-4 py-2.5 text-xs font-black transition-colors cursor-pointer border-b border-white/[0.04] last:border-0 ${
+                            f === activeFloor ? 'bg-[#D4AF37]/20 text-[#D4AF37]' : 'text-white/55 hover:bg-white/[0.05] hover:text-white'
+                          }`}
+                        >
+                          Floor {f}
+                        </button>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </motion.div>
+
+            {/* ── CENTER: FLOOR PLAN IMAGE + UNIT PINS ── */}
+            <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none"
+              style={{ left: '240px', right: '200px' }}>
+              <div className="relative w-full h-full flex items-center justify-center pointer-events-auto">
+                <img
+                  src={getFloorPlanPath(activeTower, activeFloor)}
+                  alt={`Floor ${activeFloor} Plan`}
+                  className="max-w-[80%] max-h-[85%] object-contain"
+                  style={{ filter: 'brightness(0.9)' }}
+                />
+
+                {/* Unit Pins */}
+                {(() => {
+                  const units = getUnitsForFloor(activeTower.towerId, activeFloor);
+                  const pins = UNIT_PINS[activeTower.unitLetter] ?? [];
+                  return units.map((unit, idx) => {
+                    const pos = pins[idx] ?? { x: 50, y: 50 };
+                    const label = unit.flatNo.replace(activeTower.towerId, '');
+                    return (
+                      <motion.button
+                        key={unit.flatNo}
+                        initial={{ scale: 0, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1, transition: { delay: 0.15 + idx * 0.07, type: 'spring', stiffness: 300 } }}
+                        onClick={() => selectUnit(unit)}
+                        className="absolute group cursor-pointer"
+                        style={{ left: `${pos.x}%`, top: `${pos.y}%`, transform: 'translate(-50%,-50%)', zIndex: 30 }}
+                        whileHover={{ scale: 1.25 }}
+                        whileTap={{ scale: 0.9 }}
+                      >
+                        {/* Pulse ring */}
+                        <motion.div
+                          animate={{ scale: [1, 1.8, 1], opacity: [0.5, 0, 0.5] }}
+                          transition={{ duration: 2.2, repeat: Infinity, delay: idx * 0.3 }}
+                          className="absolute inset-0 rounded-full bg-[#D4AF37]/40"
+                        />
+                        {/* Pin */}
+                        <div className="relative w-12 h-12 rounded-full bg-[#D4AF37]/70 backdrop-blur flex items-center justify-center group-hover:bg-[#D4AF37] group-hover:scale-110 transition-all duration-300">
+                          <span className="text-sm text-white font-medium">
+                            {label}
+                          </span>
+                        </div>
+                      </motion.button>
+                    );
+                  });
+                })()}
+              </div>
             </div>
-            <div className="flex flex-col gap-3">
-              {activeFlats.map((flat) => {
-                const isSelected = selectedFlatId === flat.id;
-                return (
-                  <button
-                    key={flat.id}
-                    onClick={() => handleFlatSelect(flat)}
-                    className={`
-                      w-full text-left p-4 rounded-2xl transition-all duration-300 cursor-pointer border flex flex-col gap-2 group
-                      ${isSelected
-                        ? 'bg-[#EEF2FF] text-[#2563EB] border-blue-300 shadow-md shadow-blue-500/15 scale-[1.01]'
-                        : 'bg-white/85 border-slate-200/80 text-slate-700 hover:bg-blue-50/50 hover:border-blue-200 hover:shadow-sm'
-                      }
-                    `}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black uppercase ${
-                          isSelected ? 'bg-[#2563EB] text-white shadow-sm' : 'bg-blue-50 text-[#2563EB] border border-blue-100'
-                        }`}>
-                          {flat.id}
-                        </span>
-                        <span className={`text-sm font-black tracking-tight ${isSelected ? 'text-[#2563EB]' : 'text-slate-900'}`}>
-                          {flat.label}
-                        </span>
-                      </div>
-                      <span className={`text-[9px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider ${
-                        isSelected ? 'bg-[#2563EB] text-white shadow-sm' : 'bg-emerald-50 text-emerald-600 border border-emerald-200'
-                      }`}>
-                        AVAILABLE
-                      </span>
+
+            {/* ── BOTTOM-RIGHT: Mini Map ── */}
+            <motion.div
+              variants={slideRight} initial="initial" animate="animate"
+              className="absolute bottom-12 right-12 z-30 w-[140px]"
+            >
+              <div className="relative border border-white/20 rounded-md overflow-hidden opacity-70">
+                <img src="/tower/tower-master-plan.png" alt="Mini Map" className="w-full object-cover" style={{ filter: 'grayscale(100%) brightness(0.6)' }} />
+                <div className="absolute inset-0 bg-black/40" />
+                {/* Active tower dot */}
+                <div
+                  className="absolute w-2 h-2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]"
+                  style={{ left: `${activeTower.labelX}%`, top: `${activeTower.labelY}%`, transform: 'translate(-50%,-50%)' }}
+                />
+              </div>
+            </motion.div>
+
+            {/* Bottom hint */}
+            <motion.p
+              variants={slideUp} initial="initial" animate="animate"
+              className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 text-[10px] text-white/25 font-bold tracking-wider"
+            >
+              Tap a unit pin to view full specifications
+            </motion.p>
+          </motion.div>
+        )}
+
+        {/* ═══════════ STAGE 4: UNIT LAYOUT + DATA ════════════════════════════ */}
+        {stage === 4 && activeTower && activeFloor !== null && activeUnit && (
+          <motion.div key="s4" variants={fade} initial="initial" animate="animate" exit="exit" className="absolute inset-0 bg-[#0A1128]">
+            
+            {/* Top Left: Back Button */}
+            <div className="absolute top-10 left-[120px] z-30 flex items-center gap-4">
+              <button onClick={() => setStage(3)} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/70 hover:text-white transition-all cursor-pointer">
+                <ChevronLeft size={18} strokeWidth={1.5} />
+              </button>
+              <span className="text-[11px] font-medium text-white/50 uppercase tracking-widest">Back</span>
+            </div>
+
+            {/* Top Right: Tower Pill */}
+            <div className="absolute top-10 right-12 z-30">
+              <div className="px-10 py-3 rounded-[30px] border border-white/20 text-white/70 text-sm font-light">
+                {activeTower.towerName}
+              </div>
+            </div>
+
+            {/* Main content row */}
+            <div className="absolute inset-0 flex items-center" style={{ top: '80px', bottom: '80px' }}>
+
+              {/* ── LEFT DATA PANEL ── */}
+              <motion.div
+                variants={slideLeft} initial="initial" animate="animate"
+                className="w-48 flex flex-col gap-8 absolute left-[120px] top-1/2 -translate-y-1/2 z-30"
+              >
+                {/* Unit ID and Details */}
+                <div>
+                  <h2 className="text-[42px] font-light text-white leading-tight">
+                    {activeTower.unitLetter}{activeUnit.flatNo.replace(/[^0-9]/g, '').slice(-1)}
+                  </h2>
+                  <p className="text-sm text-white/80 mt-1">{getOrdinal(activeFloor)} Floor</p>
+                  <p className="text-sm text-white/80">{activeUnit.unitType}</p>
+                </div>
+
+                {/* Area specifications */}
+                <div className="flex flex-col gap-6">
+                  <div>
+                    <p className="text-[10px] text-white/60 uppercase tracking-widest mb-1">Carpet</p>
+                    <p className="text-xl text-white font-light leading-none">{activeUnit.carpetArea}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-white/60 uppercase tracking-widest mb-1">Balcony</p>
+                    <p className="text-xl text-white font-light leading-none">{activeUnit.balconyArea}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-white/60 uppercase tracking-widest mb-1">BUA</p>
+                    <p className="text-xl text-white font-light leading-none">{activeUnit.bua}</p>
+                  </div>
+                </div>
+
+                {/* Views */}
+                <div className="grid grid-cols-2 gap-x-2 gap-y-5 mt-4">
+                  {[
+                    { label: 'Pond/ Garden View', val: activeUnit.facingPond === 'Yes' },
+                    { label: 'River View', val: activeUnit.facingRiver === 'Yes' },
+                    { label: 'South Facing', val: activeUnit.facingSouth === 'Yes' },
+                    { label: 'Angular River', val: activeUnit.facingAngularRiver === 'Yes' },
+                  ].map((a) => (
+                    <div key={a.label}>
+                      <p className="text-[8px] text-white/50 mb-1 tracking-wider">{a.label}</p>
+                      <p className="text-[11px] text-white font-medium">{a.val ? 'Yes' : 'No'}</p>
                     </div>
+                  ))}
+                </div>
+              </motion.div>
 
-                    <div className="flex items-center justify-between text-xs font-bold pt-1 border-t border-slate-100">
-                      <span className={isSelected ? 'text-slate-900 font-extrabold' : 'text-slate-600'}>
-                        {flat.bhk}
-                      </span>
-                      <span className={`font-black ${isSelected ? 'text-[#2563EB]' : 'text-slate-900'}`}>
-                        {flat.sqft.toLocaleString()} Sq.Ft
-                      </span>
-                    </div>
+              {/* ── CENTER: UNIT LAYOUT IMAGE ── */}
+              <div className="flex-1 flex items-center justify-center p-8">
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1, transition: { duration: 0.45 } }}
+                  className="relative w-full h-full flex items-center justify-center"
+                >
+                  {(() => {
+                    const flatNoNum = activeUnit.flatNo.replace(/[^0-9]/g, '').slice(-1);
+                    const suffix = `${activeTower.unitLetter}${flatNoNum}`;
+                    const imgSrc = getUnitLayoutPath(activeTower, activeFloor, suffix);
+                    return (
+                      <img
+                        src={imgSrc}
+                        alt={`${activeUnit.flatNo} Layout`}
+                        className="max-w-full max-h-full object-contain"
+                        onError={(e) => {
+                          const el = e.target as HTMLImageElement;
+                          if (!el.dataset.fb) {
+                            el.dataset.fb = '1';
+                            el.src = `/tower/type of layout/Type${activeTower.unitLetter}.png`;
+                          }
+                        }}
+                      />
+                    );
+                  })()}
+                </motion.div>
+              </div>
 
-                    <p className={`text-[9px] uppercase tracking-wider font-extrabold mt-0.5 ${
-                      isSelected ? 'text-[#2563EB]/80' : 'text-slate-400'
-                    }`}>
-                      Facing: {flat.facing}
+              {/* ── RIGHT ACTION PANEL ── */}
+              <motion.div
+                variants={slideRight} initial="initial" animate="animate"
+                className="absolute right-12 top-1/2 -translate-y-1/2 z-30 w-48 flex flex-col justify-center gap-5"
+              >
+                <button
+                  onClick={() => openLightbox('3d')}
+                  className="w-full flex items-center justify-center py-2.5 rounded-[30px] border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-all cursor-pointer text-[9px] font-medium uppercase tracking-widest bg-[#0A1128]/50 backdrop-blur-sm"
+                >
+                  3D VIEW
+                </button>
+
+                <button
+                  onClick={() => openLightbox('virtual')}
+                  className="w-full flex items-center justify-center py-2.5 rounded-[30px] border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-all cursor-pointer text-[9px] font-medium uppercase tracking-widest bg-[#0A1128]/50 backdrop-blur-sm"
+                >
+                  VIRTUAL TOUR
+                </button>
+              </motion.div>
+            </div>
+
+            {/* ── BOTTOM BUTTONS ── */}
+            <motion.div
+              variants={slideUp} initial="initial" animate="animate"
+              className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center justify-center gap-6"
+            >
+              <button
+                onClick={() => toggleFav(activeUnit.flatNo)}
+                className={`w-64 flex items-center justify-center py-3 rounded-full border text-[11px] font-medium uppercase tracking-widest transition-all cursor-pointer ${
+                  favourites.includes(activeUnit.flatNo)
+                    ? 'bg-[#D4AF37]/20 border-[#D4AF37]/60 text-white'
+                    : 'bg-transparent border-[#D4AF37]/50 text-white/80 hover:bg-[#D4AF37]/10'
+                }`}
+              >
+                {favourites.includes(activeUnit.flatNo) ? 'SAVED' : 'ADD TO FAVOURITES'}
+              </button>
+              <button className="w-64 flex items-center justify-center py-3 rounded-full border border-[#D4AF37]/50 text-white/80 text-[11px] font-medium uppercase tracking-widest hover:bg-[#D4AF37]/10 transition-all cursor-pointer">
+                VIEW FAVOURITES
+                {favourites.length > 0 && (
+                  <span className="ml-2 w-4 h-4 rounded-full bg-[#D4AF37] text-black text-[9px] font-bold flex items-center justify-center">
+                    {favourites.length}
+                  </span>
+                )}
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {/* ═══════════ STAGE 5: FULL-SCREEN LIGHTBOX ══════════════════════════ */}
+        {stage === 5 && lightboxMode && activeTower && activeUnit && activeFloor !== null && (
+          <motion.div
+            key="s5"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.3 } }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
+            className="absolute inset-0 z-[100] bg-[#040810]"
+          >
+            {/* Close */}
+            <button
+              onClick={closeLightbox}
+              className="absolute top-5 right-5 z-[110] w-10 h-10 rounded-full bg-white/8 backdrop-blur-lg border border-white/15 flex items-center justify-center text-white/70 hover:bg-white/15 hover:text-white transition-all cursor-pointer"
+            >
+              <X size={17} />
+            </button>
+
+            {/* Header badge */}
+            <div className="absolute top-5 left-5 z-[110] flex items-center gap-3">
+              <div className="px-4 py-2 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/35 backdrop-blur-lg">
+                <p className="text-[8px] font-black tracking-[0.3em] uppercase text-[#D4AF37]">
+                  {lightboxMode === '3d' ? '3D Layout View' : lightboxMode === 'virtual' ? '360° Virtual Tour' : 'Balcony Drone View'}
+                </p>
+              </div>
+              <span className="text-[9px] text-white/30 font-bold">{activeUnit.flatNo}</span>
+            </div>
+
+            {/* 3D VIEW */}
+            {lightboxMode === '3d' && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1, transition: { duration: 0.4 } }}
+                className="absolute inset-0 flex items-center justify-center p-20"
+              >
+                {(() => {
+                  return (
+                    <img
+                      src={`/tower/type of layout/Type${activeTower.unitLetter}.png`}
+                      alt="3D Layout"
+                      className="max-w-full max-h-full object-contain"
+                    />
+                  );
+                })()}
+              </motion.div>
+            )}
+
+            {/* VIRTUAL TOUR */}
+            {lightboxMode === 'virtual' && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.4 } }} className="absolute inset-0">
+                <Canvas camera={{ position: [0, 0, 0.1], fov: 75, near: 0.1, far: 1000 }}>
+                  <Suspense fallback={null}>
+                    <PanoSphere src={`/panorama/apartment/${currentRoom.file}`} />
+                  </Suspense>
+                  <OrbitControls enableDamping dampingFactor={0.05} rotateSpeed={-0.45} enableZoom={false} enablePan={false} makeDefault />
+                </Canvas>
+                {/* Room navigation dock */}
+                <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-[110] flex items-center gap-1.5 p-1.5 bg-[#0A1128]/85 backdrop-blur-2xl rounded-full border border-[#D4AF37]/20 shadow-2xl">
+                  {VIRTUAL_ROOMS.map((room) => (
+                    <button
+                      key={room.id}
+                      onClick={() => setCurrentRoom(room)}
+                      className={`px-4 py-2 rounded-full text-[9px] font-black uppercase tracking-widest transition-all cursor-pointer ${
+                        currentRoom.id === room.id
+                          ? 'bg-[#D4AF37] text-[#0A1128] shadow-[0_0_14px_rgba(212,175,55,0.55)]'
+                          : 'text-white/45 hover:text-white hover:bg-white/[0.05]'
+                      }`}
+                    >
+                      {room.label}
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+
+            {/* BALCONY DRONE */}
+            {lightboxMode === 'drone' && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.4 } }} className="absolute inset-0">
+                <Canvas camera={{ position: [0, 0, 0.1], fov: 75, near: 0.1, far: 1000 }}>
+                  <Suspense fallback={null}>
+                    <PanoSphere src="/panorama/ground/FloatingDeck.png" />
+                  </Suspense>
+                  <OrbitControls enableDamping dampingFactor={0.05} rotateSpeed={-0.45} enableZoom={false} enablePan={false} makeDefault />
+                </Canvas>
+                <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-[110]">
+                  <div className="px-6 py-2.5 rounded-full bg-[#0A1128]/80 backdrop-blur-xl border border-[#D4AF37]/20">
+                    <p className="text-[9px] font-black uppercase tracking-widest text-[#D4AF37]">
+                      360° Balcony Drone View · Drag to Explore
                     </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </motion.div>
+        )}
 
-        {/* Footer Info */}
-        <div className="px-7 py-3.5 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between flex-shrink-0">
-          <div className="flex items-center gap-1.5 text-[10px] text-[#2563EB] font-black tracking-wider uppercase">
-            <Sparkles size={13} />
-            <span>Click any unit for full blueprint</span>
-          </div>
-          <span className="text-[9px] font-bold text-slate-400 uppercase">RERA Approved</span>
-        </div>
-      </div>
+      </AnimatePresence>
     </div>
   );
 }
+
