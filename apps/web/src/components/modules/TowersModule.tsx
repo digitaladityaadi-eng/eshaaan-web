@@ -289,15 +289,15 @@ export default function TowersModule() {
             <motion.div
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0, transition: { duration: 0.5 } }}
-              className="absolute top-20 right-20 z-20 text-right flex flex-col items-end"
+              className="absolute top-8 left-4 md:top-20 md:left-auto md:right-20 z-20 text-left md:text-right flex flex-col items-start md:items-end"
             >
-              <svg width="24" height="6" viewBox="0 0 24 6" fill="none" xmlns="http://www.w3.org/2000/svg" className="mb-2">
+              <svg width="24" height="6" viewBox="0 0 24 6" fill="none" xmlns="http://www.w3.org/2000/svg" className="mb-2 hidden md:block">
                 <path d="M1 4.5C3.5 4.5 5 1.5 8 1.5C11 1.5 12.5 4.5 15 4.5C17.5 4.5 19 1.5 22 1.5" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round"/>
               </svg>
-              <h1 className="text-[32px] font-light text-[#D4AF37] mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+              <h1 className="text-2xl md:text-[32px] font-light text-[#D4AF37] mb-1 md:mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
                 Every detail in place!
               </h1>
-              <p className="text-[11px] text-white/50 font-medium max-w-[200px] leading-relaxed">
+              <p className="text-[10px] md:text-[11px] text-white/50 font-medium max-w-[200px] leading-relaxed">
                 Piecing together a master layout that brings it all together.
               </p>
             </motion.div>
@@ -309,10 +309,10 @@ export default function TowersModule() {
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1, transition: { delay: 0.3 + i * 0.1 } }}
                 onClick={() => selectTower(tower)}
-                className="absolute z-30 group cursor-pointer pointer-events-auto flex items-center justify-center px-8 py-2.5 rounded-[30px] border border-[#D4AF37]/60 bg-[#0A1128]/60 backdrop-blur-sm hover:bg-[#D4AF37]/20 transition-all"
+                className="absolute z-30 group cursor-pointer pointer-events-auto flex items-center justify-center px-4 py-1.5 md:px-8 md:py-2.5 rounded-[30px] border border-[#D4AF37]/60 bg-[#0A1128]/80 backdrop-blur-sm hover:bg-[#D4AF37]/20 transition-all scale-75 md:scale-100 origin-center"
                 style={{ left: `${tower.labelX}%`, top: `${tower.labelY}%`, transform: 'translate(-50%, -50%)' }}
               >
-                <span className="text-[10px] font-medium text-white/90 tracking-widest uppercase">{tower.towerName}</span>
+                <span className="text-[9px] md:text-[10px] font-medium text-white/90 tracking-widest uppercase">{tower.towerName}</span>
               </motion.button>
             ))}
           </motion.div>
@@ -363,32 +363,32 @@ export default function TowersModule() {
             })()}
 
             {/* Top Left: Back Button */}
-            <div className="absolute top-10 left-[120px] z-30">
-              <button onClick={() => setStage(1)} className="flex items-center gap-3 px-6 py-2.5 rounded-full border border-white/20 hover:border-white/40 bg-black/20 backdrop-blur-md transition-all cursor-pointer">
+            <div className="absolute top-4 left-4 md:top-10 md:left-[120px] z-30">
+              <button onClick={() => setStage(1)} className="flex items-center gap-2 md:gap-3 px-4 md:px-6 py-2 md:py-2.5 rounded-full border border-white/20 hover:border-white/40 bg-black/40 md:bg-black/20 backdrop-blur-md transition-all cursor-pointer">
                 <ChevronLeft size={16} strokeWidth={1.5} className="text-white/60" />
-                <span className="text-[11px] font-medium text-white/50 uppercase tracking-widest">Back</span>
+                <span className="text-[10px] md:text-[11px] font-medium text-white/50 uppercase tracking-widest hidden md:inline">Back</span>
               </button>
             </div>
 
             {/* Top Right: Tower Pill & Text */}
-            <div className="absolute top-10 right-12 z-30 flex flex-col items-end">
-              <div className="px-10 py-2.5 rounded-[30px] border border-[#D4AF37]/50 text-white/70 text-sm font-light mb-8">
+            <div className="absolute top-4 right-4 md:top-10 md:right-12 z-30 flex flex-col items-end">
+              <div className="px-6 py-2 md:px-10 md:py-2.5 rounded-[30px] border border-[#D4AF37]/50 text-white/70 text-xs md:text-sm font-light mb-4 md:mb-8 bg-[#0A1128]/80 md:bg-transparent backdrop-blur-sm md:backdrop-blur-none">
                 {activeTower.towerName}
               </div>
-              <svg width="24" height="6" viewBox="0 0 24 6" fill="none" xmlns="http://www.w3.org/2000/svg" className="mb-4">
+              <svg width="24" height="6" viewBox="0 0 24 6" fill="none" xmlns="http://www.w3.org/2000/svg" className="mb-4 hidden md:block">
                 <path d="M1 4.5C3.5 4.5 5 1.5 8 1.5C11 1.5 12.5 4.5 15 4.5C17.5 4.5 19 1.5 22 1.5" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round"/>
               </svg>
-              <h2 className="text-[34px] text-white/80 leading-snug text-right max-w-[280px]" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
+              <h2 className="text-[34px] text-white/80 leading-snug text-right max-w-[280px] hidden md:block" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
                 Live where every<br />moment feels alive
               </h2>
             </div>
 
-            {/* Right Center: Floor Selector */}
+            {/* Right Center / Mobile Bottom-Right: Floor Selector */}
             <motion.div
               variants={fade}
               initial="initial"
               animate="animate"
-              className="absolute right-12 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-6"
+              className="absolute right-4 md:right-12 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-2 md:gap-6 bg-[#0A1128]/80 md:bg-transparent p-2 md:p-0 rounded-full md:rounded-none border border-white/10 md:border-transparent backdrop-blur-md md:backdrop-blur-none"
             >
               <button
                 onClick={() => {
@@ -426,27 +426,27 @@ export default function TowersModule() {
           <motion.div key="s3" variants={fade} initial="initial" animate="animate" exit="exit" className="absolute inset-0 bg-[#0A1128]">
             
             {/* Top Left: Back Button */}
-            <div className="absolute top-8 left-[120px] z-30 flex items-center gap-4">
-              <button onClick={() => setStage(2)} className="w-10 h-10 rounded-full bg-[#D4AF37]/40 flex items-center justify-center text-white/70 hover:text-white transition-all cursor-pointer">
-                <ChevronLeft size={18} strokeWidth={1.5} />
+            <div className="absolute top-4 left-4 md:top-8 md:left-[120px] z-30 flex items-center gap-4">
+              <button onClick={() => setStage(2)} className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-[#D4AF37]/40 flex items-center justify-center text-white/70 hover:text-white transition-all cursor-pointer">
+                <ChevronLeft size={16} strokeWidth={1.5} />
               </button>
-              <span className="text-[11px] font-medium text-white/50 uppercase tracking-widest">Back</span>
+              <span className="text-[10px] md:text-[11px] font-medium text-white/50 uppercase tracking-widest hidden md:block">Back</span>
             </div>
 
             {/* Top Right: Tower Pill */}
-            <div className="absolute top-8 right-8 z-30">
-              <div className="px-10 py-3 rounded-[30px] border border-[#D4AF37]/50 text-white/90 text-xl font-light">
+            <div className="absolute top-4 right-4 md:top-8 md:right-8 z-30">
+              <div className="px-6 py-2 md:px-10 md:py-3 rounded-[30px] border border-[#D4AF37]/50 text-white/90 text-sm md:text-xl font-light bg-[#0A1128]/80 backdrop-blur-sm md:bg-transparent md:backdrop-blur-none">
                 {activeTower.towerName}
               </div>
             </div>
 
-            {/* ── LEFT: HUGE FLOOR NUMBER + DROPDOWN ── */}
+            {/* ── LEFT/TOP: HUGE FLOOR NUMBER + DROPDOWN ── */}
             <motion.div
               variants={slideLeft} initial="initial" animate="animate"
-              className="absolute left-[120px] top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-4"
+              className="absolute left-6 top-16 md:left-[120px] md:top-1/2 md:-translate-y-1/2 z-30 flex flex-col items-center md:items-center gap-2 md:gap-4"
             >
               <span
-                className="text-[140px] text-white/40 leading-none select-none"
+                className="text-[80px] md:text-[140px] text-white/40 leading-none select-none"
                 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 200 }}
               >
                 {activeFloor}
@@ -487,13 +487,12 @@ export default function TowersModule() {
             </motion.div>
 
             {/* ── CENTER: FLOOR PLAN IMAGE + UNIT PINS ── */}
-            <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none"
-              style={{ left: '240px', right: '200px' }}>
-              <div className="relative w-full h-full flex items-center justify-center pointer-events-auto">
+            <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none px-4 md:px-0 md:left-[240px] md:right-[200px]">
+              <div className="relative w-full h-full flex items-center justify-center pointer-events-auto mt-24 md:mt-0">
                 <img
                   src={getFloorPlanPath(activeTower, activeFloor)}
                   alt={`Floor ${activeFloor} Plan`}
-                  className="max-w-[80%] max-h-[85%] object-contain"
+                  className="max-w-full max-h-[60%] md:max-w-[80%] md:max-h-[85%] object-contain"
                   style={{ filter: 'brightness(0.9)' }}
                 />
 
@@ -534,10 +533,10 @@ export default function TowersModule() {
               </div>
             </div>
 
-            {/* ── BOTTOM-RIGHT: Mini Map ── */}
+            {/* ── BOTTOM-RIGHT / MOBILE HIDDEN: Mini Map ── */}
             <motion.div
               variants={slideRight} initial="initial" animate="animate"
-              className="absolute bottom-12 right-12 z-30 w-[140px]"
+              className="hidden md:block absolute bottom-12 right-12 z-30 w-[140px]"
             >
               <div className="relative border border-white/20 rounded-md overflow-hidden opacity-70">
                 <img src="/tower/tower-master-plan.png" alt="Mini Map" className="w-full object-cover" style={{ filter: 'grayscale(100%) brightness(0.6)' }} />
@@ -565,27 +564,27 @@ export default function TowersModule() {
           <motion.div key="s4" variants={fade} initial="initial" animate="animate" exit="exit" className="absolute inset-0 bg-[#0A1128]">
             
             {/* Top Left: Back Button */}
-            <div className="absolute top-10 left-[120px] z-30 flex items-center gap-4">
-              <button onClick={() => setStage(3)} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/70 hover:text-white transition-all cursor-pointer">
-                <ChevronLeft size={18} strokeWidth={1.5} />
+            <div className="absolute top-4 left-4 md:top-10 md:left-[120px] z-30 flex items-center gap-4">
+              <button onClick={() => setStage(3)} className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-white/10 flex items-center justify-center text-white/70 hover:text-white transition-all cursor-pointer">
+                <ChevronLeft size={16} strokeWidth={1.5} />
               </button>
-              <span className="text-[11px] font-medium text-white/50 uppercase tracking-widest">Back</span>
+              <span className="text-[10px] md:text-[11px] font-medium text-white/50 uppercase tracking-widest hidden md:block">Back</span>
             </div>
 
             {/* Top Right: Tower Pill */}
-            <div className="absolute top-10 right-12 z-30">
-              <div className="px-10 py-3 rounded-[30px] border border-white/20 text-white/70 text-sm font-light">
+            <div className="absolute top-4 right-4 md:top-10 md:right-12 z-30">
+              <div className="px-6 py-2 md:px-10 md:py-3 rounded-[30px] border border-white/20 text-white/70 text-xs md:text-sm font-light bg-[#0A1128]/80 md:bg-transparent backdrop-blur-sm md:backdrop-blur-none">
                 {activeTower.towerName}
               </div>
             </div>
 
             {/* Main content row */}
-            <div className="absolute inset-0 flex items-center" style={{ top: '80px', bottom: '80px' }}>
+            <div className="absolute inset-x-0 top-20 bottom-36 md:top-[80px] md:bottom-[80px] flex flex-col md:block items-center overflow-y-auto md:overflow-visible scrollbar-none pb-10 md:pb-0">
 
               {/* ── LEFT DATA PANEL ── */}
               <motion.div
                 variants={slideLeft} initial="initial" animate="animate"
-                className="w-48 flex flex-col gap-8 absolute left-[120px] top-1/2 -translate-y-1/2 z-30"
+                className="w-full md:w-48 flex flex-row flex-wrap md:flex-col gap-4 md:gap-8 px-6 md:px-0 md:absolute md:left-[120px] md:top-1/2 md:-translate-y-1/2 z-30 order-2 md:order-none"
               >
                 {/* Unit ID and Details */}
                 <div>
@@ -613,7 +612,7 @@ export default function TowersModule() {
                 </div>
 
                 {/* Views */}
-                <div className="grid grid-cols-2 gap-x-2 gap-y-5 mt-4">
+                <div className="grid grid-cols-2 md:grid-cols-2 gap-x-6 md:gap-x-2 gap-y-3 md:gap-y-5 mt-0 md:mt-4">
                   {[
                     { label: 'Pond/ Garden View', val: activeUnit.facingPond === 'Yes' },
                     { label: 'River View', val: activeUnit.facingRiver === 'Yes' },
@@ -629,7 +628,7 @@ export default function TowersModule() {
               </motion.div>
 
               {/* ── CENTER: UNIT LAYOUT IMAGE ── */}
-              <div className="flex-1 flex items-center justify-center p-8">
+              <div className="flex-1 w-full md:absolute md:inset-0 flex items-center justify-center p-4 md:p-8 order-1 md:order-none min-h-[300px]">
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1, transition: { duration: 0.45 } }}
@@ -660,18 +659,18 @@ export default function TowersModule() {
               {/* ── RIGHT ACTION PANEL ── */}
               <motion.div
                 variants={slideRight} initial="initial" animate="animate"
-                className="absolute right-12 top-1/2 -translate-y-1/2 z-30 w-48 flex flex-col justify-center gap-5"
+                className="w-full px-6 md:px-0 md:w-48 mt-8 md:mt-0 md:absolute md:right-12 md:top-1/2 md:-translate-y-1/2 z-30 flex flex-row md:flex-col justify-center gap-3 md:gap-5 order-3 md:order-none"
               >
                 <button
                   onClick={() => openLightbox('3d')}
-                  className="w-full flex items-center justify-center py-2.5 rounded-[30px] border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-all cursor-pointer text-[9px] font-medium uppercase tracking-widest bg-[#0A1128]/50 backdrop-blur-sm"
+                  className="flex-1 md:w-full flex items-center justify-center py-3 md:py-2.5 rounded-[30px] border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-all cursor-pointer text-[9px] font-medium uppercase tracking-widest bg-[#0A1128]/50 backdrop-blur-sm"
                 >
                   3D VIEW
                 </button>
 
                 <button
                   onClick={() => openLightbox('virtual')}
-                  className="w-full flex items-center justify-center py-2.5 rounded-[30px] border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-all cursor-pointer text-[9px] font-medium uppercase tracking-widest bg-[#0A1128]/50 backdrop-blur-sm"
+                  className="flex-1 md:w-full flex items-center justify-center py-3 md:py-2.5 rounded-[30px] border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-all cursor-pointer text-[9px] font-medium uppercase tracking-widest bg-[#0A1128]/50 backdrop-blur-sm"
                 >
                   VIRTUAL TOUR
                 </button>
@@ -681,19 +680,19 @@ export default function TowersModule() {
             {/* ── BOTTOM BUTTONS ── */}
             <motion.div
               variants={slideUp} initial="initial" animate="animate"
-              className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center justify-center gap-6"
+              className="absolute bottom-4 md:bottom-6 left-4 right-4 md:left-1/2 md:-translate-x-1/2 z-30 flex flex-col md:flex-row items-center justify-center gap-2 md:gap-6"
             >
               <button
                 onClick={() => toggleFav(activeUnit.flatNo)}
-                className={`w-64 flex items-center justify-center py-3 rounded-full border text-[11px] font-medium uppercase tracking-widest transition-all cursor-pointer ${
+                className={`w-full md:w-64 flex items-center justify-center py-2.5 md:py-3 rounded-full border text-[9px] md:text-[11px] font-medium uppercase tracking-widest transition-all cursor-pointer ${
                   favourites.includes(activeUnit.flatNo)
                     ? 'bg-[#D4AF37]/20 border-[#D4AF37]/60 text-white'
-                    : 'bg-transparent border-[#D4AF37]/50 text-white/80 hover:bg-[#D4AF37]/10'
+                    : 'bg-[#0A1128]/80 md:bg-transparent border-[#D4AF37]/50 text-white/80 hover:bg-[#D4AF37]/10 backdrop-blur-sm md:backdrop-blur-none'
                 }`}
               >
                 {favourites.includes(activeUnit.flatNo) ? 'SAVED' : 'ADD TO FAVOURITES'}
               </button>
-              <button className="w-64 flex items-center justify-center py-3 rounded-full border border-[#D4AF37]/50 text-white/80 text-[11px] font-medium uppercase tracking-widest hover:bg-[#D4AF37]/10 transition-all cursor-pointer">
+              <button className="w-full md:w-64 flex items-center justify-center py-2.5 md:py-3 rounded-full border border-[#D4AF37]/50 text-white/80 text-[9px] md:text-[11px] font-medium uppercase tracking-widest hover:bg-[#D4AF37]/10 transition-all cursor-pointer bg-[#0A1128]/80 md:bg-transparent backdrop-blur-sm md:backdrop-blur-none">
                 VIEW FAVOURITES
                 {favourites.length > 0 && (
                   <span className="ml-2 w-4 h-4 rounded-full bg-[#D4AF37] text-black text-[9px] font-bold flex items-center justify-center">
