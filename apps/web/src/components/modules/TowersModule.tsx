@@ -161,12 +161,78 @@ function getUnitsForFloor(towerId: string, floor: number): UnitData[] {
   return fData.units as UnitData[];
 }
 
-// Approximate pin positions on the floor plan image (% from top-left of image)
+// Pin positions measured directly from REF folder reference images.
+// Values are % of the FLOOR PLAN IMAGE width/height (top-left = 0,0).
+//
+// Tower A: 5 units  | Floor 2–3: only A2+A3 (partial plan), Floor 4+: all 5
+// Tower B: 6 units  | Floor 2: B3+B4+B5 only, Floor 3: B3–B6, Floor 4+: all 6
+// Tower C: 6 units  | All floors: all 6 units
+
 const UNIT_PINS: Record<string, { x: number; y: number }[]> = {
-  A: [{ x: 26, y: 58 }, { x: 43, y: 34 }, { x: 61, y: 34 }, { x: 75, y: 57 }, { x: 61, y: 76 }],
-  B: [{ x: 20, y: 44 }, { x: 34, y: 28 }, { x: 50, y: 28 }, { x: 66, y: 44 }, { x: 66, y: 64 }, { x: 50, y: 76 }],
-  C: [{ x: 22, y: 40 }, { x: 38, y: 26 }, { x: 55, y: 26 }, { x: 70, y: 40 }, { x: 70, y: 62 }, { x: 55, y: 74 }],
+  // Tower A – 5 units, full floor (floors 4+)
+  // Ref: tower 1 ref/7.png — plan bounds x:815–1235, y:98–785
+  A: [
+    { x: 20, y: 77 },  // A1 — bottom-left
+    { x: 19, y: 19 },  // A2 — upper-left
+    { x: 82, y: 11 },  // A3 — upper-right
+    { x: 80, y: 47 },  // A4 — mid-right
+    { x: 67, y: 84 },  // A5 — bottom-right
+  ],
+  // Tower B – 6 units, full floor (floors 4+)
+  // Ref: tower 2 ref/7.png — plan bounds x:862–1356, y:42–845
+  B: [
+    { x: 26, y: 87 },  // B1 — bottom-left
+    { x: 22, y: 54 },  // B2 — mid-left
+    { x: 22, y: 18 },  // B3 — top-left
+    { x: 76, y: 12 },  // B4 — top-right
+    { x: 76, y: 43 },  // B5 — mid-right
+    { x: 76, y: 82 },  // B6 — bottom-right
+  ],
+  // Tower C – 6 units (all floors)
+  // Ref: tower 3 ref/7.png — plan bounds x:845–1272, y:83–843
+  C: [
+    { x: 22, y: 86 },  // C1 — bottom-left
+    { x: 18, y: 54 },  // C2 — mid-left
+    { x: 22, y: 19 },  // C3 — top-left
+    { x: 81, y: 13 },  // C4 — top-right
+    { x: 81, y: 43 },  // C5 — mid-right
+    { x: 80, y: 80 },  // C6 — bottom-right
+  ],
 };
+
+// Per-floor overrides — used when layout differs from the full-floor default
+const UNIT_PINS_BY_FLOOR: Record<string, Record<number, { x: number; y: number }[]>> = {
+  A: {
+    // Floor 2: Ref tower 1 ref/2.png — plan bounds x:817–1236, y:115–615 (w=419, h=500)
+    // Only A2 (upper-left apt) and A3 (upper-right apt) are residential
+    2: [
+      { x: 21, y: 26 },  // A2 — living room centre: (903,244) → (21%,26%)
+      { x: 71, y: 17 },  // A3 — living room centre: (1113,198) → (71%,17%)
+    ],
+    // Floor 3: Ref tower 1 ref/3.png — plan bounds x:818–1241, y:100–623 (w=423, h=523)
+    // Same residential top section; lower section is clubhouse amenities
+    3: [
+      { x: 21, y: 26 },  // A2 — living room centre: (908,236) → (21%,26%)
+      { x: 75, y: 13 },  // A3 — living room centre: (1133,168) → (75%,13%)
+    ],
+  },
+  B: {
+    // Floor 2: Ref tower 2 ref/2.png — only top 3 units visible (B3, B4, B5)
+    2: [
+      { x: 20, y: 33 },  // B3 — top-left apt
+      { x: 73, y: 15 },  // B4 — top-right apt
+      { x: 79, y: 54 },  // B5 — mid-right apt
+    ],
+    // Floor 3: Ref tower 2 ref/3.png — 4 units visible (B3, B4, B5, B6)
+    3: [
+      { x: 20, y: 24 },  // B3
+      { x: 76, y: 10 },  // B4
+      { x: 76, y: 42 },  // B5
+      { x: 76, y: 81 },  // B6
+    ],
+  },
+};
+
 
 // ─── 360° Panorama Sphere (R3F) ───────────────────────────────────────────────
 
@@ -283,7 +349,7 @@ export default function TowersModule() {
           <motion.div key="s1" variants={fade} initial="initial" animate="animate" exit="exit" className="absolute inset-0 bg-[#0A1128]">
             {/* Background: full-screen master plan */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <Image key="stage-1" src="/tower/tower-master-plan.png" alt="Master Plan" fill priority className="object-contain p-4 md:p-8" />
+              <Image key="stage-1" src="/tower/tower-master-plan.png" alt="Master Plan" fill priority className="object-cover" />
             </div>
 
             {/* Top Right text */}
@@ -292,9 +358,6 @@ export default function TowersModule() {
               animate={{ opacity: 1, x: 0, transition: { duration: 0.5 } }}
               className="absolute top-8 left-4 md:top-20 md:left-auto md:right-20 z-20 text-left md:text-right flex flex-col items-start md:items-end"
             >
-              <svg width="24" height="6" viewBox="0 0 24 6" fill="none" xmlns="http://www.w3.org/2000/svg" className="mb-2 hidden md:block">
-                <path d="M1 4.5C3.5 4.5 5 1.5 8 1.5C11 1.5 12.5 4.5 15 4.5C17.5 4.5 19 1.5 22 1.5" stroke="#D4AF37" strokeWidth="1.5" strokeLinecap="round"/>
-              </svg>
               <h1 className="text-2xl md:text-[32px] font-light text-[#D4AF37] mb-1 md:mb-2" style={{ fontFamily: 'Cormorant Garamond, serif' }}>
                 Every detail in place!
               </h1>
@@ -369,7 +432,7 @@ export default function TowersModule() {
             })()}
 
             {/* Top Left: Back Button */}
-            <div className="absolute top-4 left-4 md:top-10 md:left-[120px] z-30">
+            <div className="absolute top-4 left-4 md:top-8 md:left-24 lg:left-28 z-30">
               <button onClick={() => setStage(1)} className="flex items-center gap-2 md:gap-3 px-4 md:px-6 py-2 md:py-2.5 rounded-full border border-white/20 hover:border-white/40 bg-black/40 md:bg-black/20 backdrop-blur-md transition-all cursor-pointer">
                 <ChevronLeft size={16} strokeWidth={1.5} className="text-white/60" />
                 <span className="text-[10px] md:text-[11px] font-medium text-white/50 uppercase tracking-widest hidden md:inline">Back</span>
@@ -432,7 +495,7 @@ export default function TowersModule() {
           <motion.div key="s3" variants={fade} initial="initial" animate="animate" exit="exit" className="absolute inset-0 bg-[#0A1128]">
             
             {/* Top Left: Back Button */}
-            <div className="absolute top-4 left-4 md:top-8 md:left-[120px] z-30 flex items-center gap-4">
+            <div className="absolute top-4 left-4 md:top-8 md:left-24 lg:left-28 z-30 flex items-center gap-4">
               <button onClick={() => setStage(2)} className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-[#D4AF37]/40 flex items-center justify-center text-white/70 hover:text-white transition-all cursor-pointer">
                 <ChevronLeft size={16} strokeWidth={1.5} />
               </button>
@@ -449,7 +512,7 @@ export default function TowersModule() {
             {/* ── LEFT/TOP: HUGE FLOOR NUMBER + DROPDOWN ── */}
             <motion.div
               variants={slideLeft} initial="initial" animate="animate"
-              className="absolute left-6 top-16 md:left-[120px] md:top-1/2 md:-translate-y-1/2 z-30 flex flex-col items-center md:items-center gap-2 md:gap-4"
+              className="absolute left-6 top-16 md:left-24 lg:left-28 md:top-1/2 md:-translate-y-1/2 z-30 flex flex-col items-center md:items-center gap-2 md:gap-4"
             >
               <span
                 className="text-[80px] md:text-[140px] text-white/40 leading-none select-none"
@@ -494,19 +557,21 @@ export default function TowersModule() {
 
             {/* ── CENTER: FLOOR PLAN IMAGE + UNIT PINS ── */}
             <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none px-4 md:px-0 md:left-[240px] md:right-[200px]">
-              <div className="relative w-full h-full flex items-center justify-center pointer-events-auto mt-24 md:mt-0">
+              <div className="relative inline-flex items-center justify-center pointer-events-auto mt-24 md:mt-0">
                 <img
                   key={`stage-3-${activeTower.id}-${activeFloor}`}
                   src={getFloorPlanPath(activeTower, activeFloor)}
                   alt={`Floor ${activeFloor} Plan`}
-                  className="max-w-full max-h-[60%] md:max-w-[80%] md:max-h-[85%] object-contain"
+                  className="w-auto h-auto max-w-[90vw] md:max-w-full max-h-[60vh] md:max-h-[85vh] object-contain"
                   style={{ filter: 'brightness(0.9)' }}
                 />
 
                 {/* Unit Pins */}
                 {(() => {
                   const units = getUnitsForFloor(activeTower.towerId, activeFloor);
-                  const pins = UNIT_PINS[activeTower.unitLetter] ?? [];
+                  // Use per-floor override pins if defined, otherwise fall back to tower defaults
+                  const floorOverrides = UNIT_PINS_BY_FLOOR[activeTower.unitLetter]?.[activeFloor];
+                  const pins = floorOverrides ?? UNIT_PINS[activeTower.unitLetter] ?? [];
                   return units.map((unit, idx) => {
                     const pos = pins[idx] ?? { x: 50, y: 50 };
                     const label = unit.flatNo.replace(activeTower.towerId, '');

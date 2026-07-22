@@ -199,11 +199,20 @@ export default function MasterPlanModule() {
           and pauses on the last frame to act as the background.
           ══════════════════════════════════════════════════════════════════════ */}
       <div
-        className="absolute inset-0 z-0 bg-[#0F172A] pl-0 pb-[84px] md:pb-0 md:pl-[96px] overflow-x-auto md:overflow-hidden scrollbar-none"
+        className="absolute inset-0 z-0 bg-[#070E1F] pl-0 pb-[84px] md:pb-0 md:pl-[96px] overflow-x-auto md:overflow-hidden scrollbar-none"
         onClick={handleMapClick}
       >
         <div className="relative w-full h-full min-w-[1200px] md:min-w-0">
-          <AnimatePresence mode="wait">
+          {/* Base Ground Aerial Layout (Always rendered underneath for seamless transitions) */}
+          <img
+            src="/master plan/ground_amenities.png"
+            alt="Master Plan Base"
+            className="absolute inset-0 w-full h-full object-cover z-0"
+            draggable={false}
+          />
+
+          {/* Level Transition Videos and Specific Overlays */}
+          <AnimatePresence>
             {currentLevel.transitionVideo ? (
               <motion.video
                 key={currentLevel.id}
@@ -215,22 +224,22 @@ export default function MasterPlanModule() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.4 }}
-                className="absolute inset-0 w-full h-full object-cover z-0"
+                transition={{ duration: 0.5 }}
+                className="absolute inset-0 w-full h-full object-cover z-10"
               />
-            ) : (
+            ) : currentLevel.bg && currentLevel.bg !== '/master plan/ground_amenities.png' ? (
               <motion.img
                 key={currentLevel.id}
-                src={currentLevel.bg!}
+                src={currentLevel.bg}
                 alt={`${viewLevel} map`}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.4 }}
-                className="absolute inset-0 w-full h-full object-cover z-0"
+                transition={{ duration: 0.5 }}
+                className="absolute inset-0 w-full h-full object-cover z-10"
                 draggable={false}
               />
-            )}
+            ) : null}
           </AnimatePresence>
 
           {/* ── Map Pins (Only show when transition is done) ────────────────── */}
@@ -289,29 +298,29 @@ export default function MasterPlanModule() {
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════
-          LAYER 1: Top-Left Level Title Badge (Hidden during transition)
+          LAYER 1: Top-Left Level Title Badge (White & Royal Blue Glass)
           ══════════════════════════════════════════════════════════════════════ */}
       <AnimatePresence>
         {!isVideoTransitioning && (
           <motion.div
-            initial={{ opacity: 0, y: -10 }}
+            initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.3 }}
-            className="fixed top-6 left-[120px] z-20 pointer-events-none select-none"
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            className="fixed top-4 left-4 md:top-6 md:left-24 lg:left-28 z-20 pointer-events-auto select-none"
           >
-            <div
-              className="bg-white/95 backdrop-blur-3xl border border-white/90 rounded-2xl
-                px-5 py-3 shadow-[0_15px_40px_rgba(15,23,42,0.18)]"
-            >
-              <p className="text-[9px] font-black tracking-[0.2em] uppercase text-[#2563EB]">
-                Master Plan
-              </p>
-              <h2 className="text-sm font-black tracking-tight text-slate-900 mt-0.5">
+            <div className="bg-white/95 backdrop-blur-3xl border border-white/90 rounded-2xl px-4 md:px-5 py-2.5 md:py-3.5 shadow-[0_20px_50px_rgba(15,23,42,0.2)] flex flex-col gap-0.5 min-w-[190px] sm:min-w-[210px]">
+              <div className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] shadow-[0_0_8px_#2563EB] animate-pulse" />
+                <span className="text-[9px] font-black tracking-[0.25em] uppercase text-[#2563EB]">
+                  MASTER PLAN
+                </span>
+              </div>
+              <h2 className="text-sm md:text-base font-black tracking-tight text-slate-900 mt-0.5">
                 {currentLevel.label}
               </h2>
-              <p className="text-[9px] font-bold text-slate-400 mt-1">
-                {currentLevel.amenities.length} amenities — tap pins to explore
+              <p className="text-[9px] md:text-[10px] font-bold text-slate-400 tracking-wide">
+                {currentLevel.amenities.length} Interactive Highlights • Click map pins
               </p>
             </div>
           </motion.div>
@@ -319,58 +328,10 @@ export default function MasterPlanModule() {
       </AnimatePresence>
 
       {/* ══════════════════════════════════════════════════════════════════════
-          LAYER 2: Right-Hand Amenity List Panel (Hidden during transition)
+          LAYER 2: Bottom-Center Modern Level Switcher Dock (White & Royal Blue Glass)
           ══════════════════════════════════════════════════════════════════════ */}
-      <AnimatePresence mode="wait">
-        {!isVideoTransitioning && (
-          <motion.div
-            key={viewLevel + '-list'}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 20 }}
-            transition={{ duration: 0.3 }}
-            className="fixed right-6 top-1/2 -translate-y-1/2 flex flex-col gap-1.5 w-56 z-20"
-          >
-            {currentLevel.amenities.map((amenity) => (
-              <button
-                key={amenity.id}
-                onClick={() => setActiveAmenity(amenity)}
-                className="w-full text-left bg-white/95 backdrop-blur-3xl border border-white/90
-                  text-slate-800 px-4 py-2.5 rounded-xl cursor-pointer
-                  shadow-[0_4px_15px_rgba(15,23,42,0.1)]
-                  hover:border-[#2563EB]/50 hover:shadow-[0_6px_20px_rgba(37,99,235,0.15)]
-                  transition-all duration-200 flex items-center gap-3 group"
-              >
-                <span
-                  className="w-6 h-6 rounded-lg bg-[#EEF2FF] border border-blue-200/80
-                    flex items-center justify-center text-[#2563EB] flex-shrink-0
-                    group-hover:bg-[#2563EB] group-hover:text-white transition-colors"
-                >
-                  {getMediaIcon(amenity.type)}
-                </span>
-                <div className="min-w-0">
-                  <span className="text-[11px] font-bold text-slate-900 block truncate">
-                    {amenity.name}
-                  </span>
-                  <span className="text-[8px] font-semibold text-slate-400 uppercase tracking-wider">
-                    {getMediaLabel(amenity.type)}
-                  </span>
-                </div>
-              </button>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ══════════════════════════════════════════════════════════════════════
-          LAYER 2: Bottom-Center Level Switcher Dock
-          ══════════════════════════════════════════════════════════════════════ */}
-      <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-20 select-none">
-        <div
-          className="bg-white/95 backdrop-blur-3xl border border-white/90 rounded-full
-            p-1.5 shadow-[0_20px_60px_rgba(15,23,42,0.2)]
-            flex items-center gap-1.5"
-        >
+      <div className="fixed bottom-20 md:bottom-6 lg:bottom-8 left-1/2 -translate-x-1/2 z-20 select-none max-w-[95vw]">
+        <div className="bg-white/95 backdrop-blur-3xl border border-white/90 rounded-full p-1 md:p-1.5 shadow-[0_25px_60px_rgba(15,23,42,0.25)] flex items-center gap-0.5 sm:gap-1 md:gap-1.5 overflow-x-auto scrollbar-none">
           {LEVELS.map((level) => {
             const Icon = level.icon;
             const isActive = viewLevel === level.id;
@@ -379,16 +340,20 @@ export default function MasterPlanModule() {
                 key={level.id}
                 onClick={() => handleLevelSwitch(level.id)}
                 className={`
-                  relative flex items-center gap-2 px-6 py-2.5 rounded-full
-                  transition-all duration-300 cursor-pointer
-                  text-xs font-bold uppercase tracking-wider
-                  ${isActive
-                    ? 'bg-[#EEF2FF] border border-blue-200/90 text-[#2563EB] shadow-md shadow-blue-500/15 scale-105 font-black'
-                    : 'bg-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-100/80'
-                  }
+                  relative flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 md:px-5 py-2 md:py-2.5 rounded-full
+                  transition-colors duration-300 cursor-pointer whitespace-nowrap
+                  text-[10px] sm:text-xs font-bold uppercase tracking-wider z-10
+                  ${isActive ? 'text-[#2563EB] font-black' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/80'}
                 `}
               >
-                <Icon size={15} strokeWidth={isActive ? 2.5 : 1.75} />
+                {isActive && (
+                  <motion.div
+                    layoutId="activeLevelTab"
+                    transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                    className="absolute inset-0 bg-[#EEF2FF] border border-blue-200/90 rounded-full shadow-md shadow-blue-500/15 -z-10"
+                  />
+                )}
+                <Icon size={14} strokeWidth={isActive ? 2.5 : 1.75} className={isActive ? 'text-[#2563EB]' : 'text-slate-400'} />
                 <span>{level.label}</span>
               </button>
             );

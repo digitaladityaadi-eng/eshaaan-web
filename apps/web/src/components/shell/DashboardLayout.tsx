@@ -11,28 +11,20 @@
  */
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useUnitStore } from '@/src/store/unitStore';
 import { AnimatePresence, motion } from 'framer-motion';
 import DynamicBackground from '@/src/components/ui/DynamicBackground';
 import LeftMenu from '@/src/components/shell/LeftMenu';
 
-// Module imports — static for lightweight modules, dynamic for heavy ones
+// Module imports
 import HomeModule from '@/src/components/modules/HomeModule';
 import MasterPlanModule from '@/src/components/modules/MasterPlanModule';
 import TowersModule from '@/src/components/modules/TowersModule';
 import GalleryModule from '@/src/components/modules/GalleryModule';
+import LocationMapModule from '@/src/components/modules/LocationMapModule';
 import ConstUpdatesModule from '@/src/components/modules/ConstUpdatesModule';
 import EmiModule from '@/src/components/modules/EmiModule';
 import EnquiryModule from '@/src/components/modules/EnquiryModule';
-import AmenitiesModule from '@/src/components/modules/AmenitiesModule';
-import LocationMapModule from '@/src/components/modules/LocationMapModule';
-
-// Dynamically import R3F-heavy component to prevent WebGL/SSR mismatch
-const Apartment360Module = dynamic(
-  () => import('@/src/components/modules/Apartment360Module'),
-  { ssr: false }
-);
 
 /** Framer Motion transition config for module switches */
 const MODULE_TRANSITION = {
@@ -56,10 +48,6 @@ export default function DashboardLayout() {
         return <TowersModule key="towers" />;
       case 'gallery':
         return <GalleryModule key="gallery" />;
-      case 'apartment360':
-        return <Apartment360Module key="apartment360" />;
-      case 'amenities':
-        return <AmenitiesModule key="amenities" />;
       case 'locationmap':
         return <LocationMapModule key="locationmap" />;
       case 'constupdates':

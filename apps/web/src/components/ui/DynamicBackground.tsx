@@ -2,16 +2,14 @@
  * DynamicBackground.tsx — Module-aware crossfading background layer (Layer 0)
  *
  * Behavior by activeModule:
- *   home:        Morning/afternoon/evening aerial renders (1.5s crossfade)
- *   masterplan:  Top-down master plan image
- *   towers:      Tower exploration render
- *   gallery:     Dimmed current aerial (gallery has its own overlay)
- *   apartment360: Dark bg (R3F canvas renders on top)
- *   amenities:   Handled by AmenitiesModule (video in Layer 0)
- *   locationmap: Handled by LocationMapModule (dark map)
- *   constupdates: Static dark bg
- *   emi:         Current aerial render (static)
- *   enquiry:     Current aerial render (static)
+ *   home:         Morning/afternoon/evening aerial renders (1.5s crossfade)
+ *   masterplan:   Self-managed (own imagery)
+ *   towers:       Self-managed (tower renders)
+ *   gallery:      Dimmed current aerial (gallery has its own overlay)
+ *   locationmap:  Self-managed (dark map)
+ *   constupdates: Aerial render (static)
+ *   emi:          Aerial render (static)
+ *   enquiry:      Aerial render (static)
  */
 'use client';
 
@@ -34,16 +32,13 @@ const RENDERS: RenderImage[] = [
 const AERIAL_MODULES: ActiveModule[] = ['home', 'emi', 'enquiry', 'constupdates'];
 
 /** Modules that show a specific static background */
-const STATIC_BACKGROUNDS: Partial<Record<ActiveModule, string>> = {
-  towers: '/render/tower-explore.png',
-};
+const STATIC_BACKGROUNDS: Partial<Record<ActiveModule, string>> = {};
 
 /** Modules that show a dimmed version of the current aerial */
 const DIMMED_MODULES: ActiveModule[] = ['gallery'];
 
 /** Modules that render their own background (dark/transparent) */
-/** Modules that render their own background (dark/transparent) */
-const SELF_BG_MODULES: ActiveModule[] = ['apartment360', 'amenities', 'locationmap', 'masterplan'];
+const SELF_BG_MODULES: ActiveModule[] = ['locationmap', 'masterplan', 'towers'];
 
 export default function DynamicBackground() {
   const { timeOfDay, activeModule } = useUnitStore();
